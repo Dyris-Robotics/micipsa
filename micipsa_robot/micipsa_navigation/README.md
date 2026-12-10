@@ -367,6 +367,8 @@ Used only when running the package test suite.
 | `ament_cmake_ros` | Provides `run_test_isolated.py` for isolated launch tests |
 | `ament_index_python` | Locates package share directories in the docking parameter and map resolution tests |
 | `python3-yaml` | Reads `config/nav2_params.yaml` in the docking parameter tests |
+| `geometry_msgs` | Initial pose and AMCL pose messages in the integration test |
+| `tf2_msgs` | Reads the `map → odom` transform from `/tf` in the integration test |
 
 #### Micipsa Packages Dependencies
 
@@ -397,23 +399,29 @@ The launch file and integration test require the following packages to be built 
 - `micipsa_simulation` Gazebo (headless)
 - `micipsa_control` ros2_control controllers
 - `micipsa_localization` robot_localization EKF
-- `micipsa_slam` SLAM Toolbox
-- `micipsa_navigation` Nav2 stack
+- `micipsa_navigation` Nav2 stack, with the `dock_area.yaml` map
+
+SLAM is not launched, so AMCL is the only source of the `map → odom` transform. The test publishes the simulation spawn pose (`x = 0`, `y = 0`, `yaw = 0` in the `map` frame) on `/initialpose` until AMCL answers on `/amcl_pose`.
 
 **Success criteria:**
 
 | # | Criterion |
 |---|---|
 | 1 | Nav2 action server `/navigate_to_pose` becomes available within 120 s |
-| 2 | `/global_costmap/costmap` topic becomes available within 120 s |
-| 3 | `/local_costmap/costmap` topic becomes available within 120 s |
-| 4 | A valid `nav_msgs/OccupancyGrid` message is received on `/global_costmap/costmap` |
-| 5 | A valid `nav_msgs/OccupancyGrid` message is received on `/local_costmap/costmap` |
-| 6 | `global_costmap.header.frame_id == "map"` |
-| 7 | `local_costmap.header.frame_id` is non-empty |
-| 8 | Both costmap `width` and `height` metadata fields are non-negative |
+| 2 | No SLAM node is running |
+| 3 | AMCL publishes `/amcl_pose` within 180 s of the first initial pose |
+| 4 | The AMCL pose is in the `map` frame, less than 0.5 m and 0.3 rad from the spawn pose |
+| 5 | The `map → odom` transform is received on `/tf` within 30 s, with a translation of less than 0.5 m |
+| 6 | `amcl` is a publisher of `/tf` |
+| 7 | `/global_costmap/costmap` topic becomes available within 120 s |
+| 8 | `/local_costmap/costmap` topic becomes available within 120 s |
+| 9 | A valid `nav_msgs/OccupancyGrid` message is received on `/global_costmap/costmap` |
+| 10 | A valid `nav_msgs/OccupancyGrid` message is received on `/local_costmap/costmap` |
+| 11 | `global_costmap.header.frame_id == "map"` |
+| 12 | `local_costmap.header.frame_id` is non-empty |
+| 13 | Both costmap `width` and `height` metadata fields are non-negative |
 
-A failure indicates one of: Nav2 lifecycle nodes failed to activate, a required TF transform is missing or delayed, SLAM or localization did not produce the expected outputs, a costmap plugin failed to initialize, or the action server was not created.
+A failure indicates that Nav2 lifecycle nodes failed to activate, a required TF transform is missing or delayed, AMCL did not accept the initial pose or did not localize on the map, a costmap plugin failed to initialize, or the action server was not created.
 
 #### Running Tests
 
