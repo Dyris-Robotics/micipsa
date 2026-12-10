@@ -35,6 +35,8 @@ if(BUILD_TESTING)
 
   add_ros_isolated_launch_test(test/test_controllers_integration_launch.py)
 
+  ament_add_pytest_test(test_wheel_geometry test/test_wheel_geometry.py)
+
 endif()
 
 ament_package()
