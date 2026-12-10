@@ -54,16 +54,20 @@ Wraps the Nav2 `nav2_msgs/action/UndockRobot` action. Reads `selected_dock_type`
 
 #### `SelectDock` (`micipsa_behavior::SelectDock`)
 
-The only synchronous (`BT::SyncActionNode`) node in the package, it returns `SUCCESS`/`FAILURE` in a single tick rather than running asynchronously. Input ports `dock` and `dock_type` (both `string`) are required. On tick, it pushes `dock` to the `dock_frame` parameter of the `/dock_pose_node` node (started by `micipsa_navigation`) via an `AsyncParametersClient`, then, only if that parameter set succeeds, writes `selected_dock` and `selected_dock_type` onto the blackboard for `Dock`/`UnDock` to pick up later in the tree.
+Selects the dock that `Dock` and `UnDock` use. Input ports `dock` and `dock_type` (both `string`) are required. It sets the `dock_frame` parameter of the `/dock_pose_node` node (started by `micipsa_navigation`) and returns `RUNNING` while it waits for the answer, without blocking the tick.
+
+- It returns `SUCCESS` when the parameter is accepted, after writing `selected_dock` and `selected_dock_type` onto the blackboard for `Dock` and `UnDock`.
+- It returns `FAILURE` when the parameter is rejected, or when the service is unavailable or has not answered within 2 seconds of `SelectDock` starting. This timeout is fixed.
+- When it is halted while waiting, it drops the request, and a later answer writes nothing to the blackboard.
 
 > [!WARNING]
-> `SelectDock` does not check the dock name itself. It must match a `tag.frames` entry of `micipsa_perception`'s `apriltags.yaml`, otherwise `dock_pose_node` never publishes a dock pose, and a dock ID of `micipsa_navigation`'s `dock_database.yaml`, since `Dock` sends it as `dock_id`. If `dock_pose_node` is not running, `wait_for_service` times out after 2 seconds and `SelectDock` fails.
+> `SelectDock` does not check the dock name itself. It must match a `tag.frames` entry of `micipsa_perception`'s `apriltags.yaml`, otherwise `dock_pose_node` never publishes a dock pose. It must also match a dock ID of `micipsa_navigation`'s `dock_database.yaml`, since `Dock` sends it as `dock_id`.
 
 ---
 
 ## ROS 2 Interface
 
-`micipsa_behavior` has no topics of its own. All communication happens through action clients and a parameter client, both targeting nodes provided by other packages.
+`micipsa_behavior` has no topics of its own. All communication happens through action clients and a service client, both targeting nodes provided by other packages.
 
 ### Action Clients
 
@@ -73,11 +77,11 @@ The only synchronous (`BT::SyncActionNode`) node in the package, it returns `SUC
 | `/dock_robot` | `nav2_msgs/action/DockRobot` | `Dock` | Nav2 docking server (`micipsa_navigation`, `opennav_docking`) |
 | `/undock_robot` | `nav2_msgs/action/UndockRobot` | `UnDock` | Nav2 docking server (`micipsa_navigation`, `opennav_docking`) |
 
-### Parameter Clients
+### Service Clients
 
-| Target Node | Parameter | BT Node | Description |
-|-------------|-----------|---------|--------------|
-| `/dock_pose_node` | `dock_frame` | `SelectDock` | Sets which AprilTag-mapped frame the docking pipeline should target |
+| Service | Type | BT Node | Description |
+|---------|------|---------|-------------|
+| `/dock_pose_node/set_parameters` | `rcl_interfaces/srv/SetParameters` | `SelectDock` | Sets the `dock_frame` parameter, the AprilTag-mapped frame the docking pipeline targets |
 
 ### Parameters
 
@@ -259,6 +263,7 @@ These dependencies are required to build the package.
 | `behaviortree_cpp` | BehaviorTree.CPP framework used to implement the mission behavior tree |
 | `nav2_behavior_tree` | Navigation 2 Behavior Tree nodes and integration |
 | `rclcpp` | ROS 2 C++ client library |
+| `rcl_interfaces` | `SetParameters` service type used by `SelectDock` |
 | `rclcpp_action` | ROS 2 C++ action client support |
 | `nav2_msgs` | Navigation 2 action and message definitions |
 | `geometry_msgs` | Standard geometry message definitions |
@@ -273,6 +278,7 @@ These packages are required when running the behavior tree.
 | `behaviortree_cpp` | Executes the behavior tree |
 | `nav2_behavior_tree` | Provides Navigation 2 BT plugins |
 | `rclcpp` | ROS 2 runtime support |
+| `rcl_interfaces` | `SetParameters` service type used by `SelectDock` |
 | `rclcpp_action` | Action client communication |
 | `nav2_msgs` | Navigation actions and messages |
 | `geometry_msgs` | Geometry message types |
@@ -286,6 +292,8 @@ Used only when running the package test suite.
 |---------|------|
 | `ament_lint_auto` | Runs the standard suite of linters configured for the workspace |
 | `ament_lint_common` | Provides the common lint configurations used by `ament_lint_auto` |
+| `ament_cmake_gtest` | GoogleTest support for the component tests |
+| `ament_cmake_ros` | Runs the component tests in an isolated ROS domain |
 
 #### Micipsa Package Dependencies
 
@@ -299,10 +307,15 @@ The behavior package depends on the following Micipsa package:
 
 ### Testing
 
-The package has no unit or integration tests yet, only the standard `ament_lint` checks.
+The package has component tests for its BT nodes and the standard `ament_lint` checks. The component tests run the nodes against a fake `dock_pose_node` and fake Nav2 action servers, so they need no robot or simulator.
+
+- The `SelectDock` tests check that it succeeds or fails according to the answer, times out without blocking the tick, and ignores a late answer after being halted.
+
+Run the tests from the workspace root, with the ROS 2 environment sourced:
 
 ```bash
-colcon build --packages-select micipsa_behavior
+cd ~/ros2_ws
+colcon build --symlink-install --packages-select micipsa_behavior
 colcon test --packages-select micipsa_behavior
 colcon test-result --verbose
 ```
@@ -335,11 +348,11 @@ colcon test-result --verbose
 
 **Fix:** Ensure the tree places a `SelectDock` node before `Dock`/`UnDock` in execution order, and check `SelectDock`'s own log output for a parameter-set failure.
 
-#### `SelectDock` fails with "dock_pose_node parameter service unavailable"
+#### `SelectDock` fails with "did not answer within 2 s"
 
-**Symptom:** `SelectDock` times out after 2 seconds waiting for the parameter service.
+**Symptom:** `SelectDock` stays `RUNNING` for about 2 seconds, then returns `FAILURE` and logs `/dock_pose_node/set_parameters did not answer within 2 s, SelectDock fails for dock '<dock>'`.
 
-**Cause:** `dock_pose_node` is not running. It is started by `micipsa_navigation`'s `dock_pose_launch.py` (the navigation layer in `micipsa_bringup`). `SelectDock`'s target node name is hardcoded in `select_dock.cpp`.
+**Cause:** `dock_pose_node` is not running, runs under another name, or does not answer in time. It is started by `micipsa_navigation`'s `dock_pose_launch.py` (the navigation layer in `micipsa_bringup`). `SelectDock`'s target node name is hardcoded in `select_dock.cpp`.
 
 **Fix:** Confirm the dock pose node is launched and check its actual node name:
 

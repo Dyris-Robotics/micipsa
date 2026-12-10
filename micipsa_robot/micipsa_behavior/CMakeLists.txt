@@ -16,6 +16,7 @@ find_package(ament_cmake_python REQUIRED)
 foreach(Dependency IN ITEMS ${BEHAVIOR_TREE_DEPENDENCIES})
   find_package(${Dependency} REQUIRED)
 endforeach()
+find_package(rcl_interfaces REQUIRED)
 
 
 # --------------- Behavior Tree Files --------------- #
@@ -52,7 +53,7 @@ ${BEHAVIOR_TREE_BEHAVIOR_SOURCE_FILES}
 ${BEHAVIOR_TREE_ACTION_SOURCE_FILES}
 )
 
-ament_target_dependencies(behavior_node ${BEHAVIOR_TREE_DEPENDENCIES})
+ament_target_dependencies(behavior_node ${BEHAVIOR_TREE_DEPENDENCIES} rcl_interfaces)
 
 install (TARGETS
   behavior_node
@@ -79,6 +80,22 @@ if(BUILD_TESTING)
   set(ament_cmake_copyright_FOUND TRUE)
   set(ament_cmake_cpplint_FOUND TRUE)
   ament_lint_auto_find_test_dependencies()
+
+  find_package(ament_cmake_ros REQUIRED)
+  find_package(rclcpp REQUIRED)
+  find_package(rcl_interfaces REQUIRED)
+
+  # SelectDock has no library target, so its source is compiled into the test.
+  ament_add_ros_isolated_gtest(test_select_dock
+    test/test_select_dock.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/action/select_dock.cpp
+    TIMEOUT 120
+  )
+  ament_target_dependencies(test_select_dock
+    ${BEHAVIOR_TREE_DEPENDENCIES}
+    rclcpp
+    rcl_interfaces
+  )
 endif()
 
 ament_export_include_directories(include)

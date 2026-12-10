@@ -2,29 +2,35 @@
 
 namespace micipsa_behavior {
 
+namespace {
+
+// One budget for both waiting for the service and waiting for its answer.
+constexpr std::chrono::seconds REQUEST_TIMEOUT_S{2};
+
+}  // namespace
+
 SelectDock::SelectDock(const std::string &name, const BT::NodeConfig &config)
-        : BT::SyncActionNode(name, config) {
+    : BT::StatefulActionNode(name, config) {
     node_ = config.blackboard->get<rclcpp::Node::SharedPtr>("node");
 
     if (!node_) {
         throw std::runtime_error("Failed to get ROS2 node from blackboard");
     }
 
-    param_client_ = std::make_shared<rclcpp::AsyncParametersClient>(node_, "/dock_pose_node");
+    client_ = node_->create_client<SetParameters>("/dock_pose_node/set_parameters");
 
-    RCLCPP_INFO(node_->get_logger(), "SelectDock parameter client created");
+    RCLCPP_INFO(node_->get_logger(), "SelectDock /dock_pose_node/set_parameters client created");
 }
 
 BT::PortsList SelectDock::providedPorts() {
     return {BT::InputPort<std::string>("dock"), BT::InputPort<std::string>("dock_type")};
 }
 
-BT::NodeStatus SelectDock::tick() {
+BT::NodeStatus SelectDock::onStart() {
     auto dock = getInput<std::string>("dock");
     auto dock_type = getInput<std::string>("dock_type");
     if (!dock) {
         RCLCPP_ERROR(node_->get_logger(), "No dock provided");
-
         return BT::NodeStatus::FAILURE;
     }
     if (!dock_type) {
@@ -32,28 +38,70 @@ BT::NodeStatus SelectDock::tick() {
         return BT::NodeStatus::FAILURE;
     }
 
-    if (!param_client_->wait_for_service(std::chrono::seconds(2))) {
-        RCLCPP_ERROR(node_->get_logger(), "dock_pose_node parameter service unavailable");
+    dock_ = *dock;
+    dock_type_ = *dock_type;
+    deadline_ = std::chrono::steady_clock::now() + REQUEST_TIMEOUT_S;
+    sendRequestIfReady();
+    return BT::NodeStatus::RUNNING;
+}
 
+BT::NodeStatus SelectDock::onRunning() {
+    if (pending_request_ &&
+        pending_request_->future.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+        const auto response = pending_request_->future.get();
+        pending_request_.reset();
+
+        if (response->results.size() != 1 || !response->results[0].successful) {
+            const std::string reason = response->results.empty() ? "no result returned"
+                                                                 : response->results[0].reason;
+            RCLCPP_ERROR(node_->get_logger(),
+                         "/dock_pose_node rejected dock_frame '%s': %s",
+                         dock_.c_str(),
+                         reason.c_str());
+            return BT::NodeStatus::FAILURE;
+        }
+
+        config().blackboard->set("selected_dock", dock_);
+        config().blackboard->set("selected_dock_type", dock_type_);
+        RCLCPP_INFO(node_->get_logger(), "Selected dock '%s'", dock_.c_str());
+        return BT::NodeStatus::SUCCESS;
+    }
+
+    if (std::chrono::steady_clock::now() >= deadline_) {
+        dropPendingRequest();
+        RCLCPP_ERROR(node_->get_logger(),
+                     "/dock_pose_node/set_parameters did not answer within 2 s, SelectDock fails "
+                     "for dock '%s'",
+                     dock_.c_str());
         return BT::NodeStatus::FAILURE;
     }
 
-    auto future = param_client_->set_parameters({rclcpp::Parameter("dock_frame", *dock)});
+    sendRequestIfReady();
+    return BT::NodeStatus::RUNNING;
+}
 
-    auto results = future.get();
+void SelectDock::onHalted() {
+    dropPendingRequest();
+    RCLCPP_WARN(node_->get_logger(),
+                "SelectDock halted, dropping pending dock_frame request for '%s'",
+                dock_.c_str());
+}
 
-    if (results.empty() || !results[0].successful) {
-        RCLCPP_ERROR(node_->get_logger(), "Failed to set dock to '%s'", dock->c_str());
-
-        return BT::NodeStatus::FAILURE;
+void SelectDock::sendRequestIfReady() {
+    if (pending_request_ || !client_->service_is_ready()) {
+        return;
     }
 
-    config().blackboard->set("selected_dock", *dock);
-    config().blackboard->set("selected_dock_type", *dock_type);
+    auto request = std::make_shared<SetParameters::Request>();
+    request->parameters.push_back(rclcpp::Parameter("dock_frame", dock_).to_parameter_msg());
+    pending_request_.emplace(client_->async_send_request(request));
+}
 
-    RCLCPP_INFO(node_->get_logger(), "Selected dock '%s'", dock->c_str());
-
-    return BT::NodeStatus::SUCCESS;
+void SelectDock::dropPendingRequest() {
+    if (pending_request_) {
+        client_->remove_pending_request(pending_request_->request_id);
+        pending_request_.reset();
+    }
 }
 
 }  // namespace micipsa_behavior
