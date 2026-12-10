@@ -9,9 +9,8 @@
 #include <thread>
 #include <vector>
 
-#include "serial/serial.h"
-
 #include "micipsa_core/stm_protocol/command.h"
+#include "serial/serial.h"
 
 #define HEAD1 0XFF
 #define RX_HEAD2 0xFB
@@ -43,7 +42,7 @@ typedef struct CommandData {
 } CommandData;
 
 class StmController {
- public:
+   public:
     StmController();
     ~StmController();
 
@@ -73,7 +72,7 @@ class StmController {
     void stopReaderThread();
     bool getLatestData(ReceivedData &out);
 
- private:
+   private:
     bool tryParseFrame();
     void readerThreadLoop();
 

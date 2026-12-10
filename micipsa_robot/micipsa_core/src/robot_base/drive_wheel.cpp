@@ -1,10 +1,8 @@
 #include "micipsa_core/robot_base/drive_wheel.h"
 
-DriveWheel::DriveWheel() {
-}
+DriveWheel::DriveWheel() {}
 
-DriveWheel::~DriveWheel() {
-}
+DriveWheel::~DriveWheel() {}
 
 void DriveWheel::init(const std::string &wheel_name,
                       double counts_per_rev,

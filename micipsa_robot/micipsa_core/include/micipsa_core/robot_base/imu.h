@@ -45,7 +45,7 @@ struct ImuMsg {
 };
 
 class Imu {
- public:
+   public:
     Imu();
     ~Imu();
 
@@ -53,11 +53,11 @@ class Imu {
 
     ImuMsg &imuData();
 
- private:
+   private:
     void applyRatios();
     void correctAxisSigns();
 
- private:
+   private:
     ImuMsg imu_data_;
 };
 

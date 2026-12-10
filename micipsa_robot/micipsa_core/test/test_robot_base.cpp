@@ -1,9 +1,9 @@
+#include <cstdint>
+#include <cstring>
+
 #include <gtest/gtest.h>
 
 #include "micipsa_core/robot_base/robot_base.h"
-
-#include <cstdint>
-#include <cstring>
 
 /**
  * Test Case: Unpack 16-bit Integer
@@ -52,14 +52,14 @@ TEST(TestRobotBase, TestUpdateProcessesEncoderReportsForAllWheels) {
     const double wheel_radius = 0.1;
     const double max_velocity = 10.0;
 
-    robot.frontLeftWheel().init(
-            "front_left", counts_per_rev, false, false, wheel_radius, max_velocity);
-    robot.frontRightWheel().init(
-            "front_right", counts_per_rev, false, false, wheel_radius, max_velocity);
-    robot.backLeftWheel().init(
-            "back_left", counts_per_rev, false, false, wheel_radius, max_velocity);
-    robot.backRightWheel().init(
-            "back_right", counts_per_rev, false, false, wheel_radius, max_velocity);
+    robot.frontLeftWheel()
+        .init("front_left", counts_per_rev, false, false, wheel_radius, max_velocity);
+    robot.frontRightWheel()
+        .init("front_right", counts_per_rev, false, false, wheel_radius, max_velocity);
+    robot.backLeftWheel()
+        .init("back_left", counts_per_rev, false, false, wheel_radius, max_velocity);
+    robot.backRightWheel()
+        .init("back_right", counts_per_rev, false, false, wheel_radius, max_velocity);
 
     ReceivedData &received = robot.microController().receivedData();
     received.rx.assign(16, 0U);

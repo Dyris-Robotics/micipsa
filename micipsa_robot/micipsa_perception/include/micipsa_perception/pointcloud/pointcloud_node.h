@@ -1,32 +1,30 @@
 #ifndef MICIPSA_PERCEPTION__POINTCLOUD__POINTCLOUD_NODE_HPP_
 #define MICIPSA_PERCEPTION__POINTCLOUD__POINTCLOUD_NODE_HPP_
 
+#include <memory>
+#include <string>
 #include <unordered_set>
 
+#include <pcl/common/transforms.h>
+#include <pcl_conversions/pcl_conversions.h>
+#include <pcl_ros/transforms.hpp>
+#include <tf2_eigen/tf2_eigen.hpp>
 #include <tf2_ros/buffer.h>
 #include <tf2_ros/transform_broadcaster.h>
 #include <tf2_ros/transform_listener.h>
 
-#include <pcl_conversions/pcl_conversions.h>
-#include <memory>
-
-#include <pcl_ros/transforms.hpp>
-#include <string>
 #include "micipsa_perception/pointcloud/pointcloud_processor.h"
 #include "rclcpp/rclcpp.hpp"
 #include "sensor_msgs/msg/point_cloud2.hpp"
 #include "visualization_msgs/msg/marker.hpp"
 
-#include <pcl/common/transforms.h>
-#include <tf2_eigen/tf2_eigen.hpp>
-
 static constexpr int DEFAULT_TF_LOOKUP_TIMEOUT = 3;
 
 class PointCloudNode : public rclcpp::Node {
- public:
+   public:
     PointCloudNode();
 
- private:
+   private:
     // ============================================
     //               Class Members
     // ============================================
@@ -58,7 +56,7 @@ class PointCloudNode : public rclcpp::Node {
     //         Pointcloud Helpers Functions
     // ===============================================
     pcl::PointCloud<pcl::PointXYZI>::Ptr convert_ros_to_pcl(
-            const sensor_msgs::msg::PointCloud2::ConstSharedPtr &msg);
+        const sensor_msgs::msg::PointCloud2::ConstSharedPtr &msg);
 
     bool lookup_transform(const sensor_msgs::msg::PointCloud2::ConstSharedPtr &msg,
                           Eigen::Matrix4f &out);
@@ -75,7 +73,7 @@ class PointCloudNode : public rclcpp::Node {
     void declare_params();
     PcProcessingParams load_params();
     rcl_interfaces::msg::SetParametersResult params_callback(
-            const std::vector<rclcpp::Parameter> &parameters);
+        const std::vector<rclcpp::Parameter> &parameters);
 
     bool update_crop_param(const rclcpp::Parameter &param,
                            PcProcessingParams &params,

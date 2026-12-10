@@ -1,10 +1,8 @@
 #include "micipsa_core/robot_base/imu.h"
 
-Imu::Imu() {
-}
+Imu::Imu() {}
 
-Imu::~Imu() {
-}
+Imu::~Imu() {}
 
 void Imu::update(ImuMsg new_data) {
     imu_data_ = new_data;

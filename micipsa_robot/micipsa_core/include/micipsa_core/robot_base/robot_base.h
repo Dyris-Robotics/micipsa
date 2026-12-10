@@ -6,13 +6,12 @@
 
 #include "drive_wheel.h"
 #include "imu.h"
+#include "micipsa_common/time.h"
 #include "micipsa_core/stm_protocol/command.h"
 #include "stm_controller.h"
 
-#include "micipsa_common/time.h"
-
 class RobotBase {
- public:
+   public:
     RobotBase();
     ~RobotBase();
 
@@ -31,7 +30,7 @@ class RobotBase {
     DriveWheel &backLeftWheel();
     Imu &imu();
 
- private:
+   private:
     StmController micro_controller_;
     DriveWheel front_right_wheel_;
     DriveWheel front_left_wheel_;

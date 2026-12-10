@@ -36,12 +36,12 @@ TEST(TestImu, TestInitializationSetsDefaultState) {
     EXPECT_DOUBLE_EQ(data.linear_acceleration.y, 0.0);
     EXPECT_DOUBLE_EQ(data.linear_acceleration.z, 0.0);
 
-    const std::array<double, 9> expected_orientation_covariance{
-            1e6, 0.0, 0.0, 0.0, 1e6, 0.0, 0.0, 0.0, 1e-6};
-    const std::array<double, 9> expected_angular_velocity_covariance{
-            1e6, 0.0, 0.0, 0.0, 1e6, 0.0, 0.0, 0.0, 1e-6};
-    const std::array<double, 9> expected_linear_acceleration_covariance{
-            1e6, 0.0, 0.0, 0.0, 1e6, 0.0, 0.0, 0.0, 1e6};
+    const std::array<double, 9>
+        expected_orientation_covariance{1e6, 0.0, 0.0, 0.0, 1e6, 0.0, 0.0, 0.0, 1e-6};
+    const std::array<double, 9>
+        expected_angular_velocity_covariance{1e6, 0.0, 0.0, 0.0, 1e6, 0.0, 0.0, 0.0, 1e-6};
+    const std::array<double, 9>
+        expected_linear_acceleration_covariance{1e6, 0.0, 0.0, 0.0, 1e6, 0.0, 0.0, 0.0, 1e6};
 
     EXPECT_EQ(data.orientation_covariance, expected_orientation_covariance);
     EXPECT_EQ(data.angular_velocity_covariance, expected_angular_velocity_covariance);
