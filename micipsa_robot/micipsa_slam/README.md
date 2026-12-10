@@ -176,7 +176,7 @@ The map saver configuration sets `save_map_timeout: 5.0`, `free_thresh_default: 
 | Argument | Type | Default | Description |
 |----------|------|---------|-------------|
 | `use_sim_time` | `bool` | `true` | Use simulation clock if true |
-| `log_level` | `string` | `info` | ROS 2 log level, declared but not forwarded to SLAM Toolbox yet |
+| `log_level` | `string` | `info` | ROS 2 log level of the SLAM Toolbox node (`info`, `warn`, `error`). Bringup passes `error` from `micipsa_bringup/config/bringup_config.yaml`, which hides SLAM Toolbox warnings |
 | `slam_toolbox_config_file` | `string` | `mapper_params_online_async.yaml` | SLAM Toolbox config file name or absolute path |
 
 #### `map_server_launch.py`
@@ -359,6 +359,7 @@ These dependencies are not required to build the package but are required when r
 | `slam_toolbox` | Provides the `async_slam_toolbox_node` executable |
 | `nav2_map_server` | Provides the `map_saver_server` node used to save maps |
 | `nav2_lifecycle_manager` | Manages the lifecycle (configure/activate) of the `map_saver` node |
+| `launch_ros` | Provides the launch actions that start the nodes |
 
 #### Test Dependencies
 
@@ -401,7 +402,7 @@ The launch file and integration test require the following packages to be built 
 - `micipsa_simulation` Gazebo (headless)
 - `micipsa_control` ros2_control controllers
 - `micipsa_localization` robot_localization EKF
-- `micipsa_slam` SLAM Toolbox
+- `micipsa_slam` SLAM Toolbox, with `log_level:=warn`
 
 **Success criteria:**
 
@@ -414,8 +415,9 @@ The launch file and integration test require the following packages to be built 
 | 5 | TF `odom ← base_footprint` resolves within 90 s |
 | 6 | A `nav_msgs/OccupancyGrid` message is received on `/map` |
 | 7 | `msg.header.frame_id == "map"` |
+| 8 | SLAM Toolbox prints no `INFO` log line during the whole run |
 
-A failure indicates one of: missing scan publisher, broken TF chain, EKF not providing odometry, or SLAM Toolbox failing to initialise.
+A failure indicates one of: missing scan publisher, broken TF chain, EKF not providing odometry, SLAM Toolbox failing to initialise, or `log_level` not being applied to SLAM Toolbox.
 
 #### Running Tests
 
