@@ -212,7 +212,7 @@ Starts the Gazebo simulation environment. The `headless` flag suppresses the GUI
 | Parameter | Default | Description |
 |---|---|---|
 | `headless` | `false` | Starts Gazebo without the GUI when `true`, sourced from `headless_sim` in `bringup_config.yaml` |
-| `simulation_world_file` | `dock_area.world` | Declared but currently not forwarded to `micipsa_simulation`, which always loads its default `dock_area.world` |
+| `simulation_world_file` | `dock_area.world` | World file forwarded to `micipsa_simulation`, sourced from `simulation_world_file` in `bringup_config.yaml`. `micipsa_simulation` loads `dock_area.world` when the file is not found |
 
 #### Layer 4 | Actuation
 

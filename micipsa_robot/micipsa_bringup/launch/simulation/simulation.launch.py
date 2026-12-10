@@ -32,6 +32,9 @@ def setup_launch(context, *args, **kwargs):
     # ================
     headless = LaunchConfiguration("headless").perform(context)
     log_level = LaunchConfiguration("log_level").perform(context)
+    simulation_world_file = LaunchConfiguration("simulation_world_file").perform(
+        context
+    )
 
     # ======
     # Gazebo
@@ -52,6 +55,7 @@ def setup_launch(context, *args, **kwargs):
                 launch_arguments={
                     "log_level": log_level,
                     "headless": headless,
+                    "simulation_world_file": simulation_world_file,
                 }.items(),
             ),
         ],
