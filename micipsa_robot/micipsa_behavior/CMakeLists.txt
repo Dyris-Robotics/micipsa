@@ -39,6 +39,7 @@ set(BEHAVIOR_TREE_ACTION_SOURCE_FILES
 )
 
 set(BEHAVIOR_TREE_ACTION_HEADER_FILES
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/micipsa_behavior/action/action_client_node.h
     ${CMAKE_CURRENT_SOURCE_DIR}/include/micipsa_behavior/action/dock.h
     ${CMAKE_CURRENT_SOURCE_DIR}/include/micipsa_behavior/action/undock.h
     ${CMAKE_CURRENT_SOURCE_DIR}/include/micipsa_behavior/action/spin.h
@@ -95,6 +96,25 @@ if(BUILD_TESTING)
     ${BEHAVIOR_TREE_DEPENDENCIES}
     rclcpp
     rcl_interfaces
+  )
+
+  find_package(rclcpp_action REQUIRED)
+  find_package(nav2_msgs REQUIRED)
+
+  # The action nodes have no library target, so every action source is compiled into the
+  # test. A source added to BEHAVIOR_TREE_ACTION_SOURCE_FILES is picked up without editing
+  # this target.
+  ament_add_ros_isolated_gtest(test_action_nodes
+    test/test_action_nodes.cpp
+    ${BEHAVIOR_TREE_ACTION_SOURCE_FILES}
+    TIMEOUT 300
+  )
+  ament_target_dependencies(test_action_nodes
+    ${BEHAVIOR_TREE_DEPENDENCIES}
+    rclcpp
+    rclcpp_action
+    rcl_interfaces
+    nav2_msgs
   )
 endif()
 

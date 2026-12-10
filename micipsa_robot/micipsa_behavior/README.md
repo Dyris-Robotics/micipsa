@@ -40,9 +40,16 @@
 
 ### BT Node Reference
 
+`Spin`, `Dock` and `UnDock` each send one goal to a Nav2 action server per run, and share this behavior.
+
+- The node returns `FAILURE` immediately when the action server is not ready.
+- It returns `RUNNING` while it waits for the server to accept the goal and to send the result, without blocking the tick. Neither wait has a timeout.
+- It returns `SUCCESS` when the goal succeeds. It returns `FAILURE` when the goal is rejected, aborted or canceled, or when its result cannot be retrieved.
+- When it is halted, it asks the server to cancel the goal. If the server has not accepted the goal yet, the cancel request is sent once it does. A late answer to a halted goal does not affect the next run.
+
 #### `Spin` (`micipsa_behavior::Spin`)
 
-Wraps the Nav2 `nav2_msgs/action/Spin` action. Input port `angle` (float, radians) is read in `onStart()`; if missing, the node fails immediately without attempting to contact the action server. Calls `action_server_is_ready()` (non-blocking) before sending the goal; if the server isn't up, fails immediately rather than blocking the tick. Reports progress via `RCLCPP_DEBUG_THROTTLE` on `angular_distance_traveled`.
+Wraps the Nav2 `nav2_msgs/action/Spin` action. Input port `angle` (float, radians) is required. If it is missing, the node fails immediately without sending a goal. It logs `angular_distance_traveled` at `debug` level, at most once per second.
 
 #### `Dock` (`micipsa_behavior::Dock`)
 
@@ -50,7 +57,7 @@ Wraps the Nav2 `nav2_msgs/action/DockRobot` action. Has no input ports of its ow
 
 #### `UnDock` (`micipsa_behavior::UnDock`)
 
-Wraps the Nav2 `nav2_msgs/action/UndockRobot` action. Reads `selected_dock_type` from the blackboard (also set by `SelectDock`). Note that `feedbackCallback` is implemented but intentionally empty, undocking feedback is not currently logged.
+Wraps the Nav2 `nav2_msgs/action/UndockRobot` action. Reads `selected_dock_type` from the blackboard (also set by `SelectDock`). If `selected_dock_type` is absent, the node fails without contacting the action server. Undocking feedback is not logged.
 
 #### `SelectDock` (`micipsa_behavior::SelectDock`)
 
@@ -310,6 +317,7 @@ The behavior package depends on the following Micipsa package:
 The package has component tests for its BT nodes and the standard `ament_lint` checks. The component tests run the nodes against a fake `dock_pose_node` and fake Nav2 action servers, so they need no robot or simulator.
 
 - The `SelectDock` tests check that it succeeds or fails according to the answer, times out without blocking the tick, and ignores a late answer after being halted.
+- The `Spin`, `Dock` and `UnDock` tests check that each node succeeds or fails according to the goal outcome, does not block the tick, fails on a missing input or server, cancels its goal when halted, and ignores late answers to a halted goal.
 
 Run the tests from the workspace root, with the ROS 2 environment sourced:
 
