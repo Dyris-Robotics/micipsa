@@ -1,6 +1,6 @@
-#include "micipsa_perception/pointcloud/pointcloud_node.h"
-
 #include <tf2_sensor_msgs/tf2_sensor_msgs.hpp>
+
+#include "micipsa_perception/pointcloud/pointcloud_node.h"
 
 // =====================================
 //           Constructor
@@ -16,19 +16,22 @@ PointCloudNode::PointCloudNode() : Node("pointcloud_node") {
 
     // Publishers
     const std::string topic_base_name = pointcloud_sensor_name_ + "/pointcloud";
-    voxel_publisher_ =
-            create_publisher<sensor_msgs::msg::PointCloud2>(topic_base_name + "/voxel", qos);
-    crop_publisher_ =
-            create_publisher<sensor_msgs::msg::PointCloud2>(topic_base_name + "/cropped", qos);
+    voxel_publisher_ = create_publisher<sensor_msgs::msg::PointCloud2>(topic_base_name + "/voxel",
+                                                                       qos);
+    crop_publisher_ = create_publisher<sensor_msgs::msg::PointCloud2>(topic_base_name + "/cropped",
+                                                                      qos);
     sor_publisher_ = create_publisher<sensor_msgs::msg::PointCloud2>(topic_base_name + "/sor", qos);
-    no_ground_publisher_ =
-            create_publisher<sensor_msgs::msg::PointCloud2>(topic_base_name + "/no_ground", qos);
+    no_ground_publisher_ = create_publisher<sensor_msgs::msg::PointCloud2>(topic_base_name +
+                                                                               "/no_ground",
+                                                                           qos);
 
     // Subscribers
-    pointcloud_subscriber_ = create_subscription<sensor_msgs::msg::PointCloud2>(
-            pointcloud_input_topic_,
-            qos,
-            std::bind(&PointCloudNode::pointcloud_callback, this, std::placeholders::_1));
+    pointcloud_subscriber_ = create_subscription<
+        sensor_msgs::msg::PointCloud2>(pointcloud_input_topic_,
+                                       qos,
+                                       std::bind(&PointCloudNode::pointcloud_callback,
+                                                 this,
+                                                 std::placeholders::_1));
 
     // TF
     tf_buffer_ = std::make_unique<tf2_ros::Buffer>(get_clock());
@@ -36,7 +39,7 @@ PointCloudNode::PointCloudNode() : Node("pointcloud_node") {
     tf_broadcaster_ = std::make_unique<tf2_ros::TransformBroadcaster>(*this);
 
     params_callback_ = add_on_set_parameters_callback(
-            std::bind(&PointCloudNode::params_callback, this, std::placeholders::_1));
+        std::bind(&PointCloudNode::params_callback, this, std::placeholders::_1));
 
     RCLCPP_INFO(get_logger(), "PointCloud Node Ready");
 }
@@ -68,7 +71,7 @@ void PointCloudNode::pointcloud_callback(const sensor_msgs::msg::PointCloud2::Co
 //         Pointcloud Helpers Functions
 // ===============================================
 pcl::PointCloud<pcl::PointXYZI>::Ptr PointCloudNode::convert_ros_to_pcl(
-        const sensor_msgs::msg::PointCloud2::ConstSharedPtr &msg) {
+    const sensor_msgs::msg::PointCloud2::ConstSharedPtr &msg) {
     pcl::console::setVerbosityLevel(pcl::console::L_ALWAYS);
 
     auto cloud = std::make_shared<pcl::PointCloud<pcl::PointXYZI>>();
@@ -96,19 +99,19 @@ bool PointCloudNode::lookup_transform(const sensor_msgs::msg::PointCloud2::Const
 }
 
 void PointCloudNode::publish_results(const PcProcessingResult &result, const rclcpp::Time &stamp) {
-    if (voxel_publisher_->get_subscription_count() > 0) {
+    if (result.voxel_filtered && voxel_publisher_->get_subscription_count() > 0) {
         publish_cloud(voxel_publisher_, *result.voxel_filtered, stamp);
     }
 
-    if (crop_publisher_->get_subscription_count() > 0) {
+    if (result.cropped && crop_publisher_->get_subscription_count() > 0) {
         publish_cloud(crop_publisher_, *result.cropped, stamp);
     }
 
-    if (sor_publisher_->get_subscription_count() > 0) {
+    if (result.sor_filtered && sor_publisher_->get_subscription_count() > 0) {
         publish_cloud(sor_publisher_, *result.sor_filtered, stamp);
     }
 
-    if (no_ground_publisher_->get_subscription_count() > 0) {
+    if (result.no_ground && no_ground_publisher_->get_subscription_count() > 0) {
         publish_cloud(no_ground_publisher_, *result.no_ground, stamp);
     }
 }
@@ -172,8 +175,8 @@ PcProcessingParams PointCloudNode::load_params() {
     pointcloud_params.is_3d = get_parameter("pointcloud_is_3d").as_bool();
 
     // Voxel Grid
-    pointcloud_params.voxel_leaf_size =
-            static_cast<float>(get_parameter("voxel_leaf_size").as_double());
+    pointcloud_params.voxel_leaf_size = static_cast<float>(
+        get_parameter("voxel_leaf_size").as_double());
 
     // Crop Box
     pointcloud_params.x_crop_min = static_cast<float>(get_parameter("x_crop_min").as_double());
@@ -185,8 +188,8 @@ PcProcessingParams PointCloudNode::load_params() {
 
     // SOR
     pointcloud_params.sor_mean_k = static_cast<int>(get_parameter("sor_mean_k").as_int());
-    pointcloud_params.sor_stddev_multhresh =
-            static_cast<float>(get_parameter("sor_stddev_multhresh").as_double());
+    pointcloud_params.sor_stddev_multhresh = static_cast<float>(
+        get_parameter("sor_stddev_multhresh").as_double());
 
     // Plane Segmentation
     pointcloud_params.plane_axis = get_parameter("plane_axis").as_string();
@@ -194,15 +197,15 @@ PcProcessingParams PointCloudNode::load_params() {
     pointcloud_params.optimize_coefficients = get_parameter("optimize_coefficients").as_bool();
     pointcloud_params.model_type = get_parameter("model_type").as_string();
     pointcloud_params.method_type = get_parameter("method_type").as_string();
-    pointcloud_params.plane_max_iterations =
-            static_cast<int>(get_parameter("plane_max_iterations").as_int());
-    pointcloud_params.plane_distance_threshold =
-            static_cast<float>(get_parameter("plane_distance_threshold").as_double());
+    pointcloud_params.plane_max_iterations = static_cast<int>(
+        get_parameter("plane_max_iterations").as_int());
+    pointcloud_params.plane_distance_threshold = static_cast<float>(
+        get_parameter("plane_distance_threshold").as_double());
     return pointcloud_params;
 }
 
 rcl_interfaces::msg::SetParametersResult PointCloudNode::params_callback(
-        const std::vector<rclcpp::Parameter> &parameters) {
+    const std::vector<rclcpp::Parameter> &parameters) {
     rcl_interfaces::msg::SetParametersResult result;
     result.successful = true;
 
@@ -240,8 +243,8 @@ bool PointCloudNode::update_crop_param(const rclcpp::Parameter &param,
     const auto &name = param.get_name();
 
     // Check the name first, as_double() throws on the non double parameters handled elsewhere
-    static const std::unordered_set<std::string> crop_params = {
-            "x_crop_min", "x_crop_max", "y_crop_min", "y_crop_max", "z_crop_min", "z_crop_max"};
+    static const std::unordered_set<std::string> crop_params =
+        {"x_crop_min", "x_crop_max", "y_crop_min", "y_crop_max", "z_crop_min", "z_crop_max"};
     if (crop_params.find(name) == crop_params.end()) {
         return false;
     }
@@ -395,8 +398,9 @@ bool PointCloudNode::update_plane_param(const rclcpp::Parameter &param,
     if (name == "model_type") {
         const std::string value = param.as_string();
 
-        const std::unordered_set<std::string> valid_models = {
-                "SACMODEL_PLANE", "SACMODEL_PARALLEL_PLANE", "SACMODEL_PERPENDICULAR_PLANE"};
+        const std::unordered_set<std::string> valid_models = {"SACMODEL_PLANE",
+                                                              "SACMODEL_PARALLEL_PLANE",
+                                                              "SACMODEL_PERPENDICULAR_PLANE"};
 
         if (valid_models.find(value) == valid_models.end()) {
             reason = "invalid model_type";
@@ -410,8 +414,10 @@ bool PointCloudNode::update_plane_param(const rclcpp::Parameter &param,
     if (name == "method_type") {
         const std::string value = param.as_string();
 
-        const std::unordered_set<std::string> valid_methods = {
-                "SAC_RANSAC", "SAC_LMEDS", "SAC_MSAC", "SAC_RRANSAC"};
+        const std::unordered_set<std::string> valid_methods = {"SAC_RANSAC",
+                                                               "SAC_LMEDS",
+                                                               "SAC_MSAC",
+                                                               "SAC_RRANSAC"};
 
         if (valid_methods.find(value) == valid_methods.end()) {
             reason = "invalid method_type";
