@@ -22,6 +22,10 @@
   <!-- ==================== -->
   <!-- Runtime Dependencies -->
   <!-- ==================== -->
+  <!-- Launch helpers and maps -->
+  <exec_depend>micipsa_common</exec_depend>
+  <exec_depend>micipsa_maps</exec_depend>
+
   <!-- Navigation -->
   <exec_depend>nav2_amcl</exec_depend>
   <exec_depend>nav2_map_server</exec_depend>
