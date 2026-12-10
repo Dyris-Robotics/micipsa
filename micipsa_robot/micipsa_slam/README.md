@@ -167,7 +167,7 @@ To build and run `Micipsa Slam` Docker image, follow Micipsa Dockerfile README [
 
 ### Map Saver
 
-The map saver configuration sets `save_map_timeout: 5.0`, `free_thresh_default: 0.25` and `occupied_thresh_default: 0.65`. The bringup copy is `micipsa_bringup/config/slam/map_saver.yaml`, the package copy is `config/map.saver.yaml`.
+The map saver configuration sets `save_map_timeout: 5.0`, `free_thresh_default: 0.25` and `occupied_thresh_default: 0.65`. The bringup copy is `micipsa_bringup/config/slam/map_saver.yaml`, the package copy is `config/map_saver.yaml`.
 
 ### Launch Arguments
 
