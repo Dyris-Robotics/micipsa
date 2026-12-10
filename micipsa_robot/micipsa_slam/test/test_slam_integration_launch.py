@@ -1,14 +1,15 @@
 import os
 import unittest
-from typing import Any, Optional
+from typing import Any
 
+import launch_testing
+import launch_testing.actions
 import pytest
 import rclpy
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription
+from launch.actions import IncludeLaunchDescription, SetEnvironmentVariable
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-import launch_testing.actions
 from nav_msgs.msg import OccupancyGrid
 from rclpy.duration import Duration
 from rclpy.node import Node
@@ -94,6 +95,9 @@ from tf2_ros import Buffer, TransformListener
 #   5. The published map uses the correct global frame
 #        header.frame_id == "map"
 #
+#   6. With log_level "warn", the slam_toolbox process prints no INFO
+#      log line for the whole run
+#
 #
 # Failure Meaning
 # ---------------
@@ -106,6 +110,20 @@ from tf2_ros import Buffer, TransformListener
 #   - the mapping pipeline is not producing a map
 #
 # ======================================================================
+
+
+SLAM_LOG_LEVEL = "warn"
+SLAM_PROCESS_NAME_PREFIX = "async_slam_toolbox_node"
+INFO_LOG_TAG = "[INFO]"
+
+
+def _is_slam_process(process_name: str) -> bool:
+    return process_name.startswith(SLAM_PROCESS_NAME_PREFIX)
+
+
+def _info_lines(process_io: Any) -> list[str]:
+    text = process_io.text.decode(errors="replace")
+    return [line for line in text.splitlines() if INFO_LOG_TAG in line]
 
 
 @pytest.mark.launch_test
@@ -171,11 +189,15 @@ def generate_test_description():
         PythonLaunchDescriptionSource(slam_launch_file),
         launch_arguments={
             "use_sim_time": "true",
+            "log_level": SLAM_LOG_LEVEL,
         }.items(),
     )
 
     return LaunchDescription(
         [
+            # Unbuffered log streams, so no line is lost or held back when a
+            # process is stopped at shutdown.
+            SetEnvironmentVariable("RCUTILS_LOGGING_BUFFERED_STREAM", "0"),
             description_launch,
             gazebo_launch,
             controllers_launch,
@@ -222,7 +244,7 @@ class TestSlamIntegration(unittest.TestCase):
         *,
         timeout_sec: float = 60.0,
     ):
-        received: dict[str, Optional[Any]] = {"msg": None}
+        received: dict[str, Any | None] = {"msg": None}
 
         def _callback(msg: Any) -> None:
             received["msg"] = msg
@@ -265,7 +287,8 @@ class TestSlamIntegration(unittest.TestCase):
             rclpy.spin_once(self.node, timeout_sec=0.1)
 
         self.fail(
-            f"Transform '{target_frame} <- {source_frame}' not available within {timeout_sec}s"
+            f"Transform '{target_frame} <- {source_frame}' not available "
+            f"within {timeout_sec}s"
         )
 
     def test_slam_publishes_map(self):
@@ -278,3 +301,42 @@ class TestSlamIntegration(unittest.TestCase):
 
         msg = self._wait_for_message(OccupancyGrid, "/map", timeout_sec=120.0)
         self.assertEqual(msg.header.frame_id, "map")
+
+
+@launch_testing.post_shutdown_test()
+class TestSlamLogLevel(unittest.TestCase):
+    def test_slam_toolbox_honours_log_level(self, proc_info, proc_output):
+        slam_process_names = [
+            name for name in proc_info.process_names() if _is_slam_process(name)
+        ]
+        self.assertTrue(
+            slam_process_names,
+            f"no '{SLAM_PROCESS_NAME_PREFIX}' process was started, "
+            f"started processes: {proc_info.process_names()}",
+        )
+
+        # Proves that output is captured and that INFO lines carry the tag,
+        # so an empty result for slam_toolbox is meaningful.
+        other_info_lines = [
+            line
+            for process_io in proc_output
+            if not _is_slam_process(process_io.process_name)
+            for line in _info_lines(process_io)
+        ]
+        self.assertTrue(
+            other_info_lines,
+            "no INFO line captured from any process, output capture is not working",
+        )
+
+        slam_info_lines = [
+            f"{process_io.process_name}: {line}"
+            for process_io in proc_output
+            if _is_slam_process(process_io.process_name)
+            for line in _info_lines(process_io)
+        ]
+        self.assertEqual(
+            slam_info_lines,
+            [],
+            f"slam_toolbox printed {len(slam_info_lines)} INFO lines with "
+            f"log_level '{SLAM_LOG_LEVEL}', first ones: {slam_info_lines[:5]}",
+        )

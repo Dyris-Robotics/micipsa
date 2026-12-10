@@ -18,9 +18,11 @@ double string_to_double(const hardware_interface::HardwareInfo &info, const std:
 bool string_to_bool(const hardware_interface::HardwareInfo &info, const std::string &key) {
     const auto v = info.hardware_parameters.at(key);
 
-    if (v == "true" || v == "True" || v == "1") return true;
+    if (v == "true" || v == "True" || v == "1")
+        return true;
 
-    if (v == "false" || v == "False" || v == "0") return false;
+    if (v == "false" || v == "False" || v == "0")
+        return false;
 
     RCLCPP_WARN(rclcpp::get_logger("RobotBaseSystem"),
                 "Invalid boolean value for param: %s. Setting default value to false.",
@@ -34,7 +36,8 @@ int string_to_int(const hardware_interface::HardwareInfo &info, const std::strin
 /*--------------------------------------------*/
 
 hardware_interface::CallbackReturn RobotBaseSystem::on_init(
-        const hardware_interface::HardwareComponentInterfaceParams &params) {
+    const hardware_interface::HardwareComponentInterfaceParams &params) {
+
     if (hardware_interface::SystemInterface::on_init(params) !=
         hardware_interface::CallbackReturn::SUCCESS) {
         return hardware_interface::CallbackReturn::ERROR;
@@ -133,82 +136,90 @@ std::vector<hardware_interface::StateInterface> RobotBaseSystem::export_state_in
     std::vector<hardware_interface::StateInterface> state_interfaces;
 
     state_interfaces.emplace_back(
-            hardware_interface::StateInterface(robot_base_.frontLeftWheel().name(),
-                                               hardware_interface::HW_IF_POSITION,
-                                               &robot_base_.frontLeftWheel().position()));
+        hardware_interface::StateInterface(robot_base_.frontLeftWheel().name(),
+                                           hardware_interface::HW_IF_POSITION,
+                                           &robot_base_.frontLeftWheel().position()));
     state_interfaces.emplace_back(
-            hardware_interface::StateInterface(robot_base_.frontLeftWheel().name(),
-                                               hardware_interface::HW_IF_VELOCITY,
-                                               &robot_base_.frontLeftWheel().angularVelocity()));
+        hardware_interface::StateInterface(robot_base_.frontLeftWheel().name(),
+                                           hardware_interface::HW_IF_VELOCITY,
+                                           &robot_base_.frontLeftWheel().angularVelocity()));
 
     state_interfaces.emplace_back(
-            hardware_interface::StateInterface(robot_base_.backLeftWheel().name(),
-                                               hardware_interface::HW_IF_POSITION,
-                                               &robot_base_.backLeftWheel().position()));
+        hardware_interface::StateInterface(robot_base_.backLeftWheel().name(),
+                                           hardware_interface::HW_IF_POSITION,
+                                           &robot_base_.backLeftWheel().position()));
     state_interfaces.emplace_back(
-            hardware_interface::StateInterface(robot_base_.backLeftWheel().name(),
-                                               hardware_interface::HW_IF_VELOCITY,
-                                               &robot_base_.backLeftWheel().angularVelocity()));
+        hardware_interface::StateInterface(robot_base_.backLeftWheel().name(),
+                                           hardware_interface::HW_IF_VELOCITY,
+                                           &robot_base_.backLeftWheel().angularVelocity()));
 
     state_interfaces.emplace_back(
-            hardware_interface::StateInterface(robot_base_.frontRightWheel().name(),
-                                               hardware_interface::HW_IF_POSITION,
-                                               &robot_base_.frontRightWheel().position()));
+        hardware_interface::StateInterface(robot_base_.frontRightWheel().name(),
+                                           hardware_interface::HW_IF_POSITION,
+                                           &robot_base_.frontRightWheel().position()));
     state_interfaces.emplace_back(
-            hardware_interface::StateInterface(robot_base_.frontRightWheel().name(),
-                                               hardware_interface::HW_IF_VELOCITY,
-                                               &robot_base_.frontRightWheel().angularVelocity()));
+        hardware_interface::StateInterface(robot_base_.frontRightWheel().name(),
+                                           hardware_interface::HW_IF_VELOCITY,
+                                           &robot_base_.frontRightWheel().angularVelocity()));
     state_interfaces.emplace_back(
-            hardware_interface::StateInterface(robot_base_.backRightWheel().name(),
-                                               hardware_interface::HW_IF_POSITION,
-                                               &robot_base_.backRightWheel().position()));
+        hardware_interface::StateInterface(robot_base_.backRightWheel().name(),
+                                           hardware_interface::HW_IF_POSITION,
+                                           &robot_base_.backRightWheel().position()));
     state_interfaces.emplace_back(
-            hardware_interface::StateInterface(robot_base_.backRightWheel().name(),
-                                               hardware_interface::HW_IF_VELOCITY,
-                                               &robot_base_.backRightWheel().angularVelocity()));
+        hardware_interface::StateInterface(robot_base_.backRightWheel().name(),
+                                           hardware_interface::HW_IF_VELOCITY,
+                                           &robot_base_.backRightWheel().angularVelocity()));
 
     // SENSORS
-    state_interfaces.emplace_back(hardware_interface::StateInterface(
-            info_.sensors[0].name, "orientation.x", &robot_base_.imu().imuData().orientation.x));
-
-    state_interfaces.emplace_back(hardware_interface::StateInterface(
-            info_.sensors[0].name, "orientation.y", &robot_base_.imu().imuData().orientation.y));
-
-    state_interfaces.emplace_back(hardware_interface::StateInterface(
-            info_.sensors[0].name, "orientation.z", &robot_base_.imu().imuData().orientation.z));
-
-    state_interfaces.emplace_back(hardware_interface::StateInterface(
-            info_.sensors[0].name, "orientation.w", &robot_base_.imu().imuData().orientation.w));
+    state_interfaces.emplace_back(
+        hardware_interface::StateInterface(info_.sensors[0].name,
+                                           "orientation.x",
+                                           &robot_base_.imu().imuData().orientation.x));
 
     state_interfaces.emplace_back(
-            hardware_interface::StateInterface(info_.sensors[0].name,
-                                               "angular_velocity.x",
-                                               &robot_base_.imu().imuData().angular_velocity.x));
+        hardware_interface::StateInterface(info_.sensors[0].name,
+                                           "orientation.y",
+                                           &robot_base_.imu().imuData().orientation.y));
 
     state_interfaces.emplace_back(
-            hardware_interface::StateInterface(info_.sensors[0].name,
-                                               "angular_velocity.y",
-                                               &robot_base_.imu().imuData().angular_velocity.y));
+        hardware_interface::StateInterface(info_.sensors[0].name,
+                                           "orientation.z",
+                                           &robot_base_.imu().imuData().orientation.z));
 
     state_interfaces.emplace_back(
-            hardware_interface::StateInterface(info_.sensors[0].name,
-                                               "angular_velocity.z",
-                                               &robot_base_.imu().imuData().angular_velocity.z));
+        hardware_interface::StateInterface(info_.sensors[0].name,
+                                           "orientation.w",
+                                           &robot_base_.imu().imuData().orientation.w));
 
     state_interfaces.emplace_back(
-            hardware_interface::StateInterface(info_.sensors[0].name,
-                                               "linear_acceleration.x",
-                                               &robot_base_.imu().imuData().linear_acceleration.x));
+        hardware_interface::StateInterface(info_.sensors[0].name,
+                                           "angular_velocity.x",
+                                           &robot_base_.imu().imuData().angular_velocity.x));
 
     state_interfaces.emplace_back(
-            hardware_interface::StateInterface(info_.sensors[0].name,
-                                               "linear_acceleration.y",
-                                               &robot_base_.imu().imuData().linear_acceleration.y));
+        hardware_interface::StateInterface(info_.sensors[0].name,
+                                           "angular_velocity.y",
+                                           &robot_base_.imu().imuData().angular_velocity.y));
 
     state_interfaces.emplace_back(
-            hardware_interface::StateInterface(info_.sensors[0].name,
-                                               "linear_acceleration.z",
-                                               &robot_base_.imu().imuData().linear_acceleration.z));
+        hardware_interface::StateInterface(info_.sensors[0].name,
+                                           "angular_velocity.z",
+                                           &robot_base_.imu().imuData().angular_velocity.z));
+
+    state_interfaces.emplace_back(
+        hardware_interface::StateInterface(info_.sensors[0].name,
+                                           "linear_acceleration.x",
+                                           &robot_base_.imu().imuData().linear_acceleration.x));
+
+    state_interfaces.emplace_back(
+        hardware_interface::StateInterface(info_.sensors[0].name,
+                                           "linear_acceleration.y",
+                                           &robot_base_.imu().imuData().linear_acceleration.y));
+
+    state_interfaces.emplace_back(
+        hardware_interface::StateInterface(info_.sensors[0].name,
+                                           "linear_acceleration.z",
+                                           &robot_base_.imu().imuData().linear_acceleration.z));
 
     return state_interfaces;
 }
@@ -217,30 +228,30 @@ std::vector<hardware_interface::CommandInterface> RobotBaseSystem::export_comman
     std::vector<hardware_interface::CommandInterface> command_interfaces;
 
     command_interfaces.emplace_back(
-            hardware_interface::CommandInterface(robot_base_.frontLeftWheel().name(),
-                                                 hardware_interface::HW_IF_VELOCITY,
-                                                 &robot_base_.frontLeftWheel().command()));
+        hardware_interface::CommandInterface(robot_base_.frontLeftWheel().name(),
+                                             hardware_interface::HW_IF_VELOCITY,
+                                             &robot_base_.frontLeftWheel().command()));
 
     command_interfaces.emplace_back(
-            hardware_interface::CommandInterface(robot_base_.frontRightWheel().name(),
-                                                 hardware_interface::HW_IF_VELOCITY,
-                                                 &robot_base_.frontRightWheel().command()));
+        hardware_interface::CommandInterface(robot_base_.frontRightWheel().name(),
+                                             hardware_interface::HW_IF_VELOCITY,
+                                             &robot_base_.frontRightWheel().command()));
 
     command_interfaces.emplace_back(
-            hardware_interface::CommandInterface(robot_base_.backLeftWheel().name(),
-                                                 hardware_interface::HW_IF_VELOCITY,
-                                                 &robot_base_.backLeftWheel().command()));
+        hardware_interface::CommandInterface(robot_base_.backLeftWheel().name(),
+                                             hardware_interface::HW_IF_VELOCITY,
+                                             &robot_base_.backLeftWheel().command()));
 
     command_interfaces.emplace_back(
-            hardware_interface::CommandInterface(robot_base_.backRightWheel().name(),
-                                                 hardware_interface::HW_IF_VELOCITY,
-                                                 &robot_base_.backRightWheel().command()));
+        hardware_interface::CommandInterface(robot_base_.backRightWheel().name(),
+                                             hardware_interface::HW_IF_VELOCITY,
+                                             &robot_base_.backRightWheel().command()));
 
     return command_interfaces;
 }
 
 hardware_interface::CallbackReturn RobotBaseSystem::on_configure(
-        const rclcpp_lifecycle::State & /*previous_state*/) {
+    const rclcpp_lifecycle::State & /*previous_state*/) {
     RCLCPP_INFO(rclcpp::get_logger("RobotBaseSystem"),
                 "Configuring Microcontroller connection ...please wait...");
 
@@ -273,7 +284,7 @@ hardware_interface::CallbackReturn RobotBaseSystem::on_configure(
 }
 
 hardware_interface::CallbackReturn RobotBaseSystem::on_activate(
-        const rclcpp_lifecycle::State & /*previous_state*/) {
+    const rclcpp_lifecycle::State & /*previous_state*/) {
     RCLCPP_INFO(rclcpp::get_logger("RobotBaseSystem"), "Activating ...please wait...");
 
     if (!robot_base_.microController().isConnected()) {
@@ -288,7 +299,7 @@ hardware_interface::CallbackReturn RobotBaseSystem::on_activate(
 }
 
 hardware_interface::CallbackReturn RobotBaseSystem::on_deactivate(
-        const rclcpp_lifecycle::State & /*previous_state*/) {
+    const rclcpp_lifecycle::State & /*previous_state*/) {
     RCLCPP_INFO(rclcpp::get_logger("RobotBaseSystem"), "Deactivating ...please wait...");
 
     robot_base_.microController().stopReaderThread();
@@ -326,7 +337,7 @@ hardware_interface::return_type RobotBaseSystem::write(const rclcpp::Time & /*ti
 }
 
 hardware_interface::CallbackReturn RobotBaseSystem::on_cleanup(
-        const rclcpp_lifecycle::State & /*previous_state*/) {
+    const rclcpp_lifecycle::State & /*previous_state*/) {
     RCLCPP_INFO(rclcpp::get_logger("RobotBaseSystem"), "Cleaning up ...please wait...");
 
     robot_base_.microController().stopReaderThread();

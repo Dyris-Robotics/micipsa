@@ -3,8 +3,7 @@
 // =====================================
 //              Constructor
 // =====================================
-PointCloudProcessor::PointCloudProcessor() : params_{} {
-}
+PointCloudProcessor::PointCloudProcessor() : params_{} {}
 
 // ============================================
 //         Pointcloud Process Pipeline
@@ -37,22 +36,22 @@ PcProcessingResult PointCloudProcessor::process(const pcl::PointCloud<pcl::Point
 //          Pointcloud Process Functions
 // ==============================================
 pcl::PointCloud<pcl::PointXYZI>::Ptr PointCloudProcessor::apply_cropbox(
-        const pcl::PointCloud<pcl::PointXYZI>::Ptr &input) {
+    const pcl::PointCloud<pcl::PointXYZI>::Ptr &input) {
     pcl::PointCloud<pcl::PointXYZI>::Ptr output(new pcl::PointCloud<pcl::PointXYZI>());
 
     pcl::CropBox<pcl::PointXYZI> crop;
     crop.setInputCloud(input);
     crop.setMin(
-            Eigen::Vector4f(params_.x_crop_min, params_.y_crop_min, params_.z_crop_min, POINT_W));
+        Eigen::Vector4f(params_.x_crop_min, params_.y_crop_min, params_.z_crop_min, POINT_W));
     crop.setMax(
-            Eigen::Vector4f(params_.x_crop_max, params_.y_crop_max, params_.z_crop_max, POINT_W));
+        Eigen::Vector4f(params_.x_crop_max, params_.y_crop_max, params_.z_crop_max, POINT_W));
     crop.filter(*output);
 
     return output;
 }
 
 pcl::PointCloud<pcl::PointXYZI>::Ptr PointCloudProcessor::apply_voxel(
-        const pcl::PointCloud<pcl::PointXYZI>::Ptr &input) {
+    const pcl::PointCloud<pcl::PointXYZI>::Ptr &input) {
     pcl::PointCloud<pcl::PointXYZI>::Ptr output(new pcl::PointCloud<pcl::PointXYZI>());
 
     pcl::VoxelGrid<pcl::PointXYZI> voxel;
@@ -64,8 +63,7 @@ pcl::PointCloud<pcl::PointXYZI>::Ptr PointCloudProcessor::apply_voxel(
 }
 
 pcl::PointCloud<pcl::PointXYZI>::Ptr PointCloudProcessor::apply_transform(
-        const pcl::PointCloud<pcl::PointXYZI>::Ptr &input,
-        const Eigen::Matrix4f &transform_matrix) {
+    const pcl::PointCloud<pcl::PointXYZI>::Ptr &input, const Eigen::Matrix4f &transform_matrix) {
     pcl::PointCloud<pcl::PointXYZI>::Ptr output(new pcl::PointCloud<pcl::PointXYZI>());
 
     pcl::transformPointCloud(*input, *output, transform_matrix);
@@ -74,7 +72,7 @@ pcl::PointCloud<pcl::PointXYZI>::Ptr PointCloudProcessor::apply_transform(
 }
 
 pcl::PointCloud<pcl::PointXYZI>::Ptr PointCloudProcessor::apply_sor(
-        const pcl::PointCloud<pcl::PointXYZI>::Ptr &input) {
+    const pcl::PointCloud<pcl::PointXYZI>::Ptr &input) {
     pcl::PointCloud<pcl::PointXYZI>::Ptr output(new pcl::PointCloud<pcl::PointXYZI>());
 
     pcl::StatisticalOutlierRemoval<pcl::PointXYZI> sor;
@@ -87,7 +85,7 @@ pcl::PointCloud<pcl::PointXYZI>::Ptr PointCloudProcessor::apply_sor(
 }
 
 pcl::PointCloud<pcl::PointXYZI>::Ptr PointCloudProcessor::segment_plane(
-        const pcl::PointCloud<pcl::PointXYZI>::Ptr &input) {
+    const pcl::PointCloud<pcl::PointXYZI>::Ptr &input) {
     pcl::PointCloud<pcl::PointXYZI>::Ptr obstacles(new pcl::PointCloud<pcl::PointXYZI>());
 
     pcl::SACSegmentation<pcl::PointXYZI> seg;

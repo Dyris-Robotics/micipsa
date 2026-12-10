@@ -8,19 +8,18 @@
 #include <rclcpp/rclcpp.hpp>
 
 #include "behaviortree_cpp/bt_factory.h"
-
 #include "micipsa_behavior/action/dock.h"
 #include "micipsa_behavior/action/select_dock.h"
 #include "micipsa_behavior/action/spin.h"
 #include "micipsa_behavior/action/undock.h"
 
 class DefaultMission {
- public:
+   public:
     DefaultMission();
 
     void run();
 
- private:
+   private:
     void registerBehaviorTreeNodes();
 
     rclcpp::Node::SharedPtr node_;

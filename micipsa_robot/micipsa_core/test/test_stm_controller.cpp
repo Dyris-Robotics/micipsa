@@ -64,8 +64,8 @@ TEST(TestStmController, TestClearOutputDataFormatsStopFrame) {
 
     // Current implementation stores the boolean result of checkSum(OUTPUT_DATA_SIZE - 2,
     // OUTPUT_DATA_CHECK) into the checksum byte, so we simply verify that behavior here.
-    const uint8_t expected_checksum_byte =
-            static_cast<uint8_t>(controller.checkSum(OUTPUT_DATA_SIZE - 2, OUTPUT_DATA_CHECK));
+    const uint8_t expected_checksum_byte = static_cast<uint8_t>(
+        controller.checkSum(OUTPUT_DATA_SIZE - 2, OUTPUT_DATA_CHECK));
     EXPECT_EQ(checksum, expected_checksum_byte);
     EXPECT_EQ(tail, static_cast<uint8_t>(FRAME_TAIL));
 }

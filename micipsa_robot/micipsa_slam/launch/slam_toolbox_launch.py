@@ -9,21 +9,15 @@ import os
 from launch import LaunchDescription
 from launch.actions import (
     DeclareLaunchArgument,
-    IncludeLaunchDescription,
     OpaqueFunction,
 )
-from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
-
-# =======================
-# ROS 2 Package Utilities
-# =======================
-from ament_index_python.packages import get_package_share_directory
+from launch_ros.actions import LifecycleNode
 
 # ==============
 # Micipsa Utils
 # ==============
-from micipsa_common.launch_utils import resolve_config_path, find_package_share
+from micipsa_common.launch_utils import find_package_share, resolve_config_path
 from utils.console.console_utils import warn
 
 # =========
@@ -42,6 +36,7 @@ def setup_launch(context, *args, **kwargs):
     # Launch Arguments
     # ================
     use_sim_time = LaunchConfiguration("use_sim_time")
+    log_level = LaunchConfiguration("log_level")
     slam_toolbox_config_file = (
         LaunchConfiguration("slam_toolbox_config_file").perform(context).strip()
     )
@@ -60,7 +55,8 @@ def setup_launch(context, *args, **kwargs):
         if slam_pkg_share:
             print(
                 warn(
-                    f"Given Config file not found, using default config: '{DEFAULT_CONFIG_FILE_NAME}'"
+                    "Given Config file not found, using default config: "
+                    f"'{DEFAULT_CONFIG_FILE_NAME}'"
                 )
             )
             config_path = os.path.join(
@@ -69,31 +65,32 @@ def setup_launch(context, *args, **kwargs):
         else:
             print(
                 warn(
-                    f"Cannot fall back to default config: '{SLAM_PACKAGE_NAME}' package not found, skipping slam launch"
+                    "Cannot fall back to default config: "
+                    f"'{SLAM_PACKAGE_NAME}' package not found, skipping slam launch"
                 )
             )
             return []
 
-    # ========================
-    # Slam Toolbox Launch file
-    # ========================
-    slam_toolbox_launch = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(
-            [
-                os.path.join(
-                    get_package_share_directory("slam_toolbox"),
-                    "launch",
-                    "online_async_launch.py",
-                )
-            ]
-        ),
-        launch_arguments={
-            "use_sim_time": use_sim_time,
-            "slam_params_file": config_path,
-        }.items(),
+    # =================
+    # Slam Toolbox Node
+    # =================
+    # Started directly instead of through the upstream online_async_launch.py,
+    # which has no way to pass a log level to the node.
+    slam_toolbox_node = LifecycleNode(
+        package="slam_toolbox",
+        executable="async_slam_toolbox_node",
+        name="slam_toolbox",
+        namespace="",
+        output="screen",
+        autostart=True,
+        parameters=[
+            config_path,
+            {"use_lifecycle_manager": False, "use_sim_time": use_sim_time},
+        ],
+        ros_arguments=["--log-level", log_level],
     )
 
-    return [slam_toolbox_launch]
+    return [slam_toolbox_node]
 
 
 def generate_launch_description():

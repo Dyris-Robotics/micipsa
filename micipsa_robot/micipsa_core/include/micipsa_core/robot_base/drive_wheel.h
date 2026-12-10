@@ -5,7 +5,7 @@
 #include <cmath>
 #include <string>
 class DriveWheel {
- public:
+   public:
     DriveWheel();
     ~DriveWheel();
 
@@ -37,7 +37,7 @@ class DriveWheel {
     double &command();
     double &commandMmPerSec();
 
- private:
+   private:
     std::string name_;
     double counts_per_rev_;
     bool invert_vel_;

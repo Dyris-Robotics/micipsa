@@ -1,10 +1,8 @@
 #include "micipsa_core/robot_base/robot_base.h"
 
-RobotBase::RobotBase() {
-}
+RobotBase::RobotBase() {}
 
-RobotBase::~RobotBase() {
-}
+RobotBase::~RobotBase() {}
 
 void RobotBase::update(double period, micipsa_common::TimeStamp stamp) {
     switch (latest_data_.type) {

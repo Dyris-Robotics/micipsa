@@ -23,6 +23,10 @@ if(BUILD_TESTING)
   set(ament_cmake_copyright_FOUND TRUE)
   set(ament_cmake_cpplint_FOUND TRUE)
   ament_lint_auto_find_test_dependencies()
+
+  find_package(ament_cmake_pytest REQUIRED)
+  ament_add_pytest_test(test_wheel_geometry test/test_wheel_geometry.py)
+  ament_add_pytest_test(test_docking_params test/test_docking_params.py)
 endif()
 
 ament_package()

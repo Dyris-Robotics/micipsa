@@ -425,6 +425,10 @@ Used only when running the package test suite.
 | `launch_testing` | Framework for launch-based integration tests |
 | `launch` | Launch API used by test descriptions |
 | `launch_ros` | ROS-specific launch actions used by tests |
+| `ament_index_python` | Locates package share directories in the wheel geometry test |
+| `python3-yaml` | Reads `config/controllers.yaml` in the wheel geometry test |
+| `xacro` | Expands the URDF in the wheel geometry test |
+| `micipsa_description` | Provides the URDF that the wheel geometry test compares against |
 | `ament_cmake_ros` | Provides `run_test_isolated.py` for isolated launch tests |
 
 #### Micipsa Packages Dependencies
@@ -467,6 +471,10 @@ The launch file and integration test require the following packages to be built 
 - `/micipsa_base_controller/cmd_vel` and `/micipsa_base_controller/odom` topics are exposed
 
 The test uses a polling loop with a 90-second timeout per controller to avoid flakiness from Gazebo and `ros2_control` startup timing.
+
+#### Wheel Geometry Tests
+
+`test/test_wheel_geometry.py` expands the URDF xacro and checks that `wheel_separation` and `wheel_radius` in `config/controllers.yaml` match the URDF. It needs no running simulation. The bringup `controllers.yaml` is checked by `test_wheel_geometry` in [micipsa_bringup](../micipsa_bringup/README.md#testing).
 
 #### Running Tests
 
@@ -516,7 +524,7 @@ In **deploy mode**, the `ros2_control_node` may have failed to start, usually be
 
 **Cause:** `wheel_separation` or `wheel_radius` in `controllers.yaml` do not match the physical robot dimensions or the values declared in the URDF.
 
-**Fix:** Measure the actual wheel-to-wheel distance (center to center) and verify `wheel_separation: 0.342` is accurate for your robot. Verify `wheel_radius: 0.065` matches the value in `properties.xacro` from `micipsa_description`. Update `controllers.yaml` and relaunch.
+**Fix:** Set `wheel_separation` to 2 × `wheel_y_offset` from `micipsa_description/urdf/utils/properties.xacro` (currently 0.362 m). Set `wheel_radius` to the `wheel_radius` value in the same file (currently 0.065 m). Edit both `config/controllers.yaml` in this package and `micipsa_bringup/config/actuation/controllers.yaml`. Bringup takes priority, so editing only the package config has no effect when the stack runs through bringup. Each package's `test_wheel_geometry` checks its own file against the URDF. Relaunch after the change.
 
 #### Robot receives cmd_vel but does not move
 

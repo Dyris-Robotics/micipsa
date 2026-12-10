@@ -46,13 +46,14 @@ struct PcProcessingResult {
     pcl::PointCloud<pcl::PointXYZI>::Ptr voxel_filtered;
     pcl::PointCloud<pcl::PointXYZI>::Ptr cropped;
     pcl::PointCloud<pcl::PointXYZI>::Ptr sor_filtered;
+    /// Null when PcProcessingParams::is_3d is false, because plane segmentation is skipped in 2D.
     pcl::PointCloud<pcl::PointXYZI>::Ptr no_ground;
 };
 
 constexpr float POINT_W = 1.0f;  // w = 1.0 -> point | w = 0.0 -> direction vector
 
 class PointCloudProcessor {
- public:
+   public:
     PointCloudProcessor();
 
     // ============================================
@@ -67,27 +68,26 @@ class PointCloudProcessor {
     void update_params(const PcProcessingParams &params);
     PcProcessingParams params();
 
- private:
+   private:
     PcProcessingParams params_;
 
     // ==============================================
     //          Pointcloud Process Functions
     // ==============================================
     pcl::PointCloud<pcl::PointXYZI>::Ptr apply_cropbox(
-            const pcl::PointCloud<pcl::PointXYZI>::Ptr &input);
+        const pcl::PointCloud<pcl::PointXYZI>::Ptr &input);
 
     pcl::PointCloud<pcl::PointXYZI>::Ptr apply_voxel(
-            const pcl::PointCloud<pcl::PointXYZI>::Ptr &input);
+        const pcl::PointCloud<pcl::PointXYZI>::Ptr &input);
 
     pcl::PointCloud<pcl::PointXYZI>::Ptr apply_transform(
-            const pcl::PointCloud<pcl::PointXYZI>::Ptr &input,
-            const Eigen::Matrix4f &transform_matrix);
+        const pcl::PointCloud<pcl::PointXYZI>::Ptr &input, const Eigen::Matrix4f &transform_matrix);
 
     pcl::PointCloud<pcl::PointXYZI>::Ptr apply_sor(
-            const pcl::PointCloud<pcl::PointXYZI>::Ptr &input);
+        const pcl::PointCloud<pcl::PointXYZI>::Ptr &input);
 
     pcl::PointCloud<pcl::PointXYZI>::Ptr segment_plane(
-            const pcl::PointCloud<pcl::PointXYZI>::Ptr &input);
+        const pcl::PointCloud<pcl::PointXYZI>::Ptr &input);
 };
 
 #endif  // MICIPSA_PERCEPTION__POINTCLOUD_PROCESSOR_H_

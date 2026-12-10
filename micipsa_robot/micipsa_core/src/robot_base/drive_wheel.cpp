@@ -1,10 +1,8 @@
 #include "micipsa_core/robot_base/drive_wheel.h"
 
-DriveWheel::DriveWheel() {
-}
+DriveWheel::DriveWheel() {}
 
-DriveWheel::~DriveWheel() {
-}
+DriveWheel::~DriveWheel() {}
 
 void DriveWheel::init(const std::string &wheel_name,
                       double counts_per_rev,
@@ -43,7 +41,7 @@ void DriveWheel::update(double period, int32_t total_count) {
     // The microcontrolLEr send the encoder counts known, not between last and new
     // state It means that if you turn the wheel, and the encoder counts is 100
     // then the microcontrolelr will keep sending 100.
-    float previous_position = position_;
+    double previous_position = position_;
 
     // As the micrcontroller keeps sending the total count known (until its
     // rebooted) this boolean was created to avoid having a starting wheel position

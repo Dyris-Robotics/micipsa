@@ -87,7 +87,7 @@ Each stage's output is only converted back to a ROS message and published if its
 | `<pointcloud_sensor_name>/pointcloud/cropped` | `pointcloud_node` | `sensor_msgs/msg/PointCloud2` | `BEST_EFFORT` / `VOLATILE` |
 | `<pointcloud_sensor_name>/pointcloud/voxel` | `pointcloud_node` | `sensor_msgs/msg/PointCloud2` | `BEST_EFFORT` / `VOLATILE` |
 | `<pointcloud_sensor_name>/pointcloud/sor` | `pointcloud_node` | `sensor_msgs/msg/PointCloud2` | `BEST_EFFORT` / `VOLATILE` |
-| `<pointcloud_sensor_name>/pointcloud/no_ground` | `pointcloud_node` | `sensor_msgs/msg/PointCloud2` | `BEST_EFFORT` / `VOLATILE` |
+| `<pointcloud_sensor_name>/pointcloud/no_ground` (only when `pointcloud_is_3d` is `true`) | `pointcloud_node` | `sensor_msgs/msg/PointCloud2` | `BEST_EFFORT` / `VOLATILE` |
 
 > [!NOTE]
 > All four pointcloud output topics are prefixed with `pointcloud_sensor_name` (default `front_camera`), and each is only published while it has at least one active subscriber.
@@ -124,7 +124,7 @@ Each stage's output is only converted back to a ROS message and published if its
 | `pointcloud_sensor_name` | `string` | `unknown_pointcloud_sensor` | Prefix used to namespace all four output topics |
 | `pointcloud_input_topic` | `string` | `/camera/depth/color/points` | Input pointcloud topic |
 | `pointcloud_world_frame` | `string` | `map` | Target frame the cloud is transformed into |
-| `pointcloud_is_3d` | `bool` | `true` | Enables plane segmentation (ground removal) as the final stage |
+| `pointcloud_is_3d` | `bool` | `true` | Enables plane segmentation (ground removal) as the final stage. When `false` (2D mode), nothing is published on `<pointcloud_sensor_name>/pointcloud/no_ground` and the other outputs are unchanged |
 | `voxel_leaf_size` | `double` | `0.05` | Voxel grid leaf size in meters, reconfigurable at runtime |
 | `x_crop_min` / `x_crop_max` | `double` | `-2.0` / `2.0` | Crop box bounds along X, reconfigurable at runtime |
 | `y_crop_min` / `y_crop_max` | `double` | `-2.0` / `2.0` | Crop box bounds along Y, reconfigurable at runtime |
@@ -360,6 +360,18 @@ Used only when running the package test suite.
 | Package | Role |
 |---|---|
 | `ament_lint_auto` / `ament_lint_common` | Code style and copyright linting |
+| `ament_cmake_ros` | Runs the launch test in an isolated ROS domain |
+| `launch_testing_ament_cmake` | Registers the launch test with CTest |
+| `launch_testing` | Launch test framework |
+| `launch` | Launch description and process exit events in the launch test |
+| `launch_ros` | Starts the `pointcloud_node` instances under test |
+| `python3-pytest` | Provides the `launch_test` marker used by the launch test |
+| `rclpy` | Test node that publishes input clouds and subscribes to the outputs |
+| `geometry_msgs` | `TransformStamped` for the test sensor transform |
+| `sensor_msgs` | `PointCloud2` test input and outputs |
+| `sensor_msgs_py` | Builds the test pointcloud |
+| `std_msgs` | `Header` of the test pointcloud |
+| `tf2_ros_py` | Publishes the test sensor transform |
 
 #### Micipsa Packages Dependencies
 
@@ -369,6 +381,26 @@ The launch files for both pipelines import shared launch utilities that are not 
 |---------|------|
 | `micipsa_common` | Provides `resolve_config_path()` and `find_package_share()` (both launch files) and `utils.console.console_utils.warn()` |
 | `micipsa_msgs` | Provides `AprilTagPose` / `AprilTagPoseArray`, used at both build and run time |
+
+---
+
+### Testing
+
+#### Launch Integration Tests
+
+These tests run `pointcloud_node` in 2D and 3D mode. They check that the 2D node keeps running and publishing its other outputs while `no_ground` has a subscriber, that it publishes nothing on `no_ground`, and that the 3D node publishes `no_ground`. They need no simulation or hardware.
+
+#### Running Tests
+
+Run these commands from the workspace root. The `--ctest-args` filter runs only the launch test, because the ament lint tests of this package currently fail.
+
+```bash
+cd ~/ros2_ws
+colcon build --packages-select micipsa_common micipsa_msgs micipsa_perception
+source install/setup.bash
+colcon test --packages-select micipsa_perception --ctest-args -R test_pointcloud_integration_launch
+colcon test-result --test-result-base build/micipsa_perception --verbose
+```
 
 ---
 

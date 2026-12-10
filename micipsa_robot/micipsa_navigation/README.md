@@ -109,7 +109,7 @@ In addition to standard navigation components, this package also launches a cust
 | `use_sim_time` | `bool` | `true` | Use simulation clock if true |
 | `log_level` | `string` | `info` | ROS 2 log level (`info`, `warn`, `error`) |
 | `nav2_config_file` | `string` | `nav2_params.yaml` | Nav2 config file name or absolute path |
-| `map_file` | `string` | `mappy.yaml` | Map file name, looked up in `micipsa_maps/maps` |
+| `map_file` | `string` | `mappy.yaml` | Map file name, looked up in `micipsa_maps/maps`, or absolute path (see [Map](#map)) |
 | `dock_database` | `string` | `dock_database.yaml` | Dock database file name or absolute path |
 | `use_intra_process_comms` | `bool` | `True` | Enable zero copy intra process communication between the composed Nav2 nodes |
 
@@ -210,7 +210,9 @@ All Nav2 nodes run in a single `component_container_isolated` and share `nav2_pa
 
 ### Map
 
-The `map_file` argument is looked up in the `maps/` folder of `micipsa_maps`. When launched alone, `nav2_launch.py` loads `mappy.yaml`. The bringup config uses `dock_area.yaml`, the map of the default simulation world `dock_area.world`.
+The `map_file` argument takes a file name, looked up in the `maps/` folder of `micipsa_maps`, or an absolute path. When launched alone, `nav2_launch.py` loads `mappy.yaml`. The bringup config uses `dock_area.yaml`, the map of the default simulation world `dock_area.world`.
+
+If the given map does not exist, the launch file logs an error and loads `mappy.yaml` instead. If `micipsa_maps` is not found, there is no default map to fall back to. The launch then fails with a `RuntimeError` unless `map_file` is an absolute path to an existing file.
 
 ### Dock Database (`dock_database.yaml`)
 
@@ -365,6 +367,10 @@ Used only when running the package test suite.
 | `launch_testing` | Framework for launch-based integration tests |
 | `launch` / `launch_ros` | Launch description construction in tests |
 | `ament_cmake_ros` | Provides `run_test_isolated.py` for isolated launch tests |
+| `ament_index_python` | Locates package share directories in the docking parameter and map resolution tests |
+| `python3-yaml` | Reads `config/nav2_params.yaml` in the docking parameter tests |
+| `geometry_msgs` | Initial pose and AMCL pose messages in the integration test |
+| `tf2_msgs` | Reads the `map → odom` transform from `/tf` in the integration test |
 
 #### Micipsa Packages Dependencies
 
@@ -376,7 +382,7 @@ The launch file and integration test require the following packages to be built 
 | `micipsa_control` | Must be running so that the robot's actuators and state interfaces are active |
 | `micipsa_localization` | Must be running so that `/odometry/filtered` and `odom → base_footprint` TF are published |
 | `micipsa_simulation` or the LiDAR driver (deploy) | Must be running so that `/scan` is published |
-| `micipsa_maps` | Must be available, the map loaded by `map_server` is read from it |
+| `micipsa_maps` | Provides the default map and the maps that `map_file` names refer to, only an absolute `map_file` path works without it |
 | `micipsa_common` | Provides `resolve_config_path()`, `find_file()`, `find_package_share()` and `utils.console.console_utils` launch utilities |
 | `micipsa_msgs` | Micipsa custom messages |
 
@@ -395,25 +401,55 @@ The launch file and integration test require the following packages to be built 
 - `micipsa_simulation` Gazebo (headless)
 - `micipsa_control` ros2_control controllers
 - `micipsa_localization` robot_localization EKF
-- `micipsa_slam` SLAM Toolbox
-- `micipsa_navigation` Nav2 stack
+- `micipsa_navigation` Nav2 stack, with the `dock_area.yaml` map
+
+SLAM is not launched, so AMCL is the only source of the `map → odom` transform. The test publishes the simulation spawn pose (`x = 0`, `y = 0`, `yaw = 0` in the `map` frame) on `/initialpose` until AMCL answers on `/amcl_pose`.
 
 **Success criteria:**
 
 | # | Criterion |
 |---|---|
 | 1 | Nav2 action server `/navigate_to_pose` becomes available within 120 s |
-| 2 | `/global_costmap/costmap` topic becomes available within 120 s |
-| 3 | `/local_costmap/costmap` topic becomes available within 120 s |
-| 4 | A valid `nav_msgs/OccupancyGrid` message is received on `/global_costmap/costmap` |
-| 5 | A valid `nav_msgs/OccupancyGrid` message is received on `/local_costmap/costmap` |
-| 6 | `global_costmap.header.frame_id == "map"` |
-| 7 | `local_costmap.header.frame_id` is non-empty |
-| 8 | Both costmap `width` and `height` metadata fields are non-negative |
+| 2 | No SLAM node is running |
+| 3 | AMCL publishes `/amcl_pose` within 180 s of the first initial pose |
+| 4 | The AMCL pose is in the `map` frame, less than 0.5 m and 0.3 rad from the spawn pose |
+| 5 | The `map → odom` transform is received on `/tf` within 30 s, with a translation of less than 0.5 m |
+| 6 | `amcl` is a publisher of `/tf` |
+| 7 | `/global_costmap/costmap` topic becomes available within 120 s |
+| 8 | `/local_costmap/costmap` topic becomes available within 120 s |
+| 9 | A valid `nav_msgs/OccupancyGrid` message is received on `/global_costmap/costmap` |
+| 10 | A valid `nav_msgs/OccupancyGrid` message is received on `/local_costmap/costmap` |
+| 11 | `global_costmap.header.frame_id == "map"` |
+| 12 | `local_costmap.header.frame_id` is non-empty |
+| 13 | Both costmap `width` and `height` metadata fields are non-negative |
 
-A failure indicates one of: Nav2 lifecycle nodes failed to activate, a required TF transform is missing or delayed, SLAM or localization did not produce the expected outputs, a costmap plugin failed to initialize, or the action server was not created.
+A failure indicates that Nav2 lifecycle nodes failed to activate, a required TF transform is missing or delayed, AMCL did not accept the initial pose or did not localize on the map, a costmap plugin failed to initialize, or the action server was not created.
+
+#### Docking Parameter Tests
+
+These tests check that the `docking_server` block of `config/nav2_params.yaml` holds only parameters that `opennav_docking` 1.3.11 reads. They need no running simulation. They fail when another version of `opennav_docking` is installed, because the list of accepted parameters is specific to 1.3.11.
+
+#### Map Resolution Tests
+
+These tests check which map `nav2_launch.py` passes to `map_server`, with and without `micipsa_maps`. They start no node and need no running simulation. They need a sourced workspace with `micipsa_navigation` and `micipsa_maps` built.
 
 #### Running Tests
+
+Run only the map resolution tests:
+
+```bash
+colcon build --packages-select micipsa_navigation
+colcon test --packages-select micipsa_navigation --ctest-args -R test_nav2_launch
+colcon test-result --verbose
+```
+
+Run only the docking parameter tests:
+
+```bash
+colcon build --packages-select micipsa_navigation
+colcon test --packages-select micipsa_navigation --ctest-args -R test_docking_params
+colcon test-result --verbose
+```
 
 Run only the integration tests:
 

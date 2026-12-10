@@ -16,11 +16,11 @@ from launch_ros.descriptions import ComposableNode
 # Micipsa Utils
 # =============
 from micipsa_common.launch_utils import (
-    resolve_config_path,
     find_file,
     find_package_share,
+    resolve_config_path,
 )
-from utils.console.console_utils import warn, error
+from utils.console.console_utils import error, warn
 
 # =========
 # Constants
@@ -79,8 +79,18 @@ def setup_launch(context, *args, **kwargs):
     # ================
     # Map File Loading
     # ================
+    # Without the maps package, every fallback below would be a relative path.
+    if not maps_pkg_share and not os.path.isabs(map_file):
+        raise RuntimeError(
+            f"'{MAPS_PACKAGE_NAME}' not found, cannot locate map '{map_file}'"
+        )
     map_path = find_file(maps_pkg_share, map_file, file_subdir="maps")
     if map_path is None:
+        if not maps_pkg_share:
+            raise RuntimeError(
+                f"Map '{map_file}' not found and '{MAPS_PACKAGE_NAME}' not found, "
+                f"cannot fall back to default map '{DEFAULT_MAP_FILE_NAME}'"
+            )
         print(
             error(
                 f"Given map file not found, using default map: '{DEFAULT_MAP_FILE_NAME}'"

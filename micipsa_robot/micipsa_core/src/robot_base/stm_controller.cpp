@@ -1,13 +1,13 @@
-#include "micipsa_core/robot_base/stm_controller.h"
-
 #include <chrono>
 
+#include "micipsa_core/robot_base/stm_controller.h"
+
 StmController::StmController()
-        : max_angular_velocity_(0.0),
-          serial_device_(""),
-          baudrate_(0),
-          timeout_(0),
-          is_connected_(false) {
+    : max_angular_velocity_(0.0),
+      serial_device_(""),
+      baudrate_(0),
+      timeout_(0),
+      is_connected_(false) {
     clearInputData();
     clearOutputData();
 }
@@ -154,14 +154,14 @@ bool StmController::sendData(micipsa_core::StmCommands commands) {
 }
 
 void StmController::formatDriveWheelsSpeedData(micipsa_core::WheelCommands wheels_command) {
-    int16_t speed_a =
-            static_cast<int16_t>(std::round(wheels_command.front_left_wheel_velocity));  // M1
-    int16_t speed_b =
-            static_cast<int16_t>(std::round(wheels_command.back_right_wheel_velocity));  // M2
-    int16_t speed_c =
-            static_cast<int16_t>(std::round(wheels_command.front_right_wheel_velocity));  // M3
-    int16_t speed_d =
-            static_cast<int16_t>(std::round(wheels_command.back_left_wheel_velocity));  // M4
+    int16_t speed_a = static_cast<int16_t>(
+        std::round(wheels_command.front_left_wheel_velocity));  // M1
+    int16_t speed_b = static_cast<int16_t>(
+        std::round(wheels_command.back_right_wheel_velocity));  // M2
+    int16_t speed_c = static_cast<int16_t>(
+        std::round(wheels_command.front_right_wheel_velocity));  // M3
+    int16_t speed_d = static_cast<int16_t>(
+        std::round(wheels_command.back_left_wheel_velocity));  // M4
 
     auto lo = [](int16_t v) { return static_cast<uint8_t>(v & 0xFF); };
     auto hi = [](int16_t v) { return static_cast<uint8_t>((v >> 8) & 0xFF); };

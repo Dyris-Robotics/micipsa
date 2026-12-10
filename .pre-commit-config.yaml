@@ -13,6 +13,9 @@ repos:
       - id: ruff
         args: [ --fix ]
       - id: ruff-format
+      - id: ruff
+        alias: ruff-check
+        stages: [manual]
   - repo: https://github.com/RobertCraigie/pyright-python
     rev: v1.1.408
     hooks:

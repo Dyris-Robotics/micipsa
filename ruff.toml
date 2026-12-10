@@ -1,0 +1,38 @@
+# Ruff configuration for the whole repository.
+target-version = "py312"
+line-length = 88
+src = [".", "micipsa_robot/*/libs/*"]
+extend-exclude = ["third_party", "utils"]
+force-exclude = true                      # also exclude files that pre-commit passes explicitly
+
+[lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes, such as unused imports and undefined names
+    "I",   # import order, fixed automatically
+    "N",   # naming case (pep8-naming)
+    "D",   # docstrings (pydocstyle), Google convention below
+    "ANN", # type annotations on function signatures
+    "B",   # likely bugs (flake8-bugbear)
+    "UP",  # outdated syntax (pyupgrade)
+]
+ignore = [
+    "D100",   # module docstring
+    "D104",   # package __init__ docstring
+    "D105",   # docstring on magic methods
+    "D107",   # docstring on __init__, the class docstring covers it
+    "ANN401", # typing.Any is sometimes the honest type
+]
+
+[lint.per-file-ignores]
+"**/test/**" = ["D", "ANN"]
+"**/launch/**" = ["D", "ANN"]
+
+[lint.pydocstyle]
+convention = "google"
+
+[lint.isort]
+# Python modules exported by our packages and imported by other packages. Ruff cannot detect them from the folder layout, 
+# because each module sits one level inside its package folder. Add a module here when a package starts exporting one.
+known-first-party = ["micipsa_common"]
