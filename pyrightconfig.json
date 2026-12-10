@@ -1,15 +1,18 @@
 {
+    "pythonVersion": "3.12",
     "exclude": [
-        "serial",
-        "ydlidar_ros2_driver",
-        "realsense-ros",
+        "third_party",
+        "utils",
         "**/__pycache__",
         "**/node_modules",
         "**/.*"
     ],
     "extraPaths": [
         "micipsa_robot/micipsa_common",
-    ],
-    "reportMissingImports": "none",
-    "reportAttributeAccessIssue": "none"
+        "micipsa_robot/micipsa_image_tools/libs/image_gray_crop",
+        "micipsa_robot/micipsa_image_tools/src",
+        "/usr/lib/python3/dist-packages",
+        "/opt/ros/jazzy/lib/python3.12/site-packages",
+        "/opt/ros/jazzy/local/lib/python3.12/dist-packages"
+    ]
 }
