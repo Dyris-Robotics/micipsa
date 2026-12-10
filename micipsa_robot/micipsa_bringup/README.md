@@ -637,6 +637,37 @@ Used only when running the package test suite.
 | Package | Role |
 |---|---|
 | `ament_lint_auto` / `ament_lint_common` | Code style and copyright linting |
+| `ament_cmake_pytest` | Runs the wheel geometry and docking parameter tests through colcon |
+| `ament_index_python` | Locates package share directories in the wheel geometry and docking parameter tests |
+| `python3-yaml` | Reads `config/actuation/controllers.yaml` and `config/navigation/nav2_params.yaml` in the tests |
+| `xacro` | Expands the URDF in the wheel geometry test |
+| `micipsa_description` | Provides the URDF that the wheel geometry test compares against |
+| `opennav_docking` | Provides the installed version that the docking parameter tests check |
+
+---
+
+### Testing
+
+#### Wheel Geometry Tests
+
+These tests expand the URDF xacro and check that `wheel_separation` and `wheel_radius` in `config/actuation/controllers.yaml` match the URDF. They need no running simulation.
+
+#### Docking Parameter Tests
+
+These tests check that the `docking_server` block of `config/navigation/nav2_params.yaml` holds only parameters that `opennav_docking` 1.3.11 reads. They need no running simulation. They fail when another version of `opennav_docking` is installed, because the list of accepted parameters is specific to 1.3.11.
+
+#### Running Tests
+
+Run the wheel geometry and docking parameter tests from the workspace root:
+
+```bash
+cd ~/ros2_ws
+source /opt/ros/jazzy/setup.bash
+colcon build --symlink-install --packages-up-to micipsa_bringup
+colcon test-result --delete-yes
+colcon test --packages-select micipsa_bringup --ctest-args -R "test_wheel_geometry|test_docking_params"
+colcon test-result --verbose
+```
 
 ---
 

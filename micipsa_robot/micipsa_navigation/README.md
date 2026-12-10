@@ -365,6 +365,8 @@ Used only when running the package test suite.
 | `launch_testing` | Framework for launch-based integration tests |
 | `launch` / `launch_ros` | Launch description construction in tests |
 | `ament_cmake_ros` | Provides `run_test_isolated.py` for isolated launch tests |
+| `ament_index_python` | Locates package share directories in the docking parameter and map resolution tests |
+| `python3-yaml` | Reads `config/nav2_params.yaml` in the docking parameter tests |
 
 #### Micipsa Packages Dependencies
 

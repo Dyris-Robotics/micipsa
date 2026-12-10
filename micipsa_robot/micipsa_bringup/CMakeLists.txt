@@ -26,6 +26,7 @@ if(BUILD_TESTING)
 
   find_package(ament_cmake_pytest REQUIRED)
   ament_add_pytest_test(test_wheel_geometry test/test_wheel_geometry.py)
+  ament_add_pytest_test(test_docking_params test/test_docking_params.py)
 endif()
 
 ament_package()

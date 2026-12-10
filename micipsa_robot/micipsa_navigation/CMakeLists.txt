@@ -35,6 +35,8 @@ if(BUILD_TESTING)
 
   add_ros_isolated_launch_test(test/test_navigation_integration_launch.py)
 
+  ament_add_pytest_test(test_docking_params test/test_docking_params.py)
+
 endif()
 
 ament_package()

@@ -353,10 +353,8 @@ docking_server:
     max_retries: 3
     base_frame: "base_link"
     fixed_frame: "odom"
-    odom_topic: "odom"
-    odom_duration: 0.3
     dock_prestaging_tolerance: 0.5
-    introspection_mode: "disabled"
+    dock_backwards: false
     dock_plugins: ['charge_dock', 'check_dock', 'load_dock']
 
     charge_dock:
@@ -367,7 +365,6 @@ docking_server:
       use_external_detection_pose: true
       use_battery_status: false
       use_stall_detection: false
-      rotate_to_dock: false
       external_detection_timeout: 1.0
       external_detection_translation_x: -0.18
       external_detection_translation_y: 0.0
@@ -375,7 +372,6 @@ docking_server:
       external_detection_rotation_pitch: 1.57
       external_detection_rotation_yaw: 0.0
       filter_coef: 0.1
-      dock_direction: "forward"
 
     check_dock:
       plugin: 'opennav_docking::SimpleNonChargingDock'
@@ -383,9 +379,7 @@ docking_server:
       staging_x_offset: -0.7
       staging_yaw_offset: 0.0
       use_external_detection_pose: true
-      use_battery_status: false
       use_stall_detection: false
-      rotate_to_dock: false
       external_detection_timeout: 1.0
       external_detection_translation_x: -0.18
       external_detection_translation_y: 0.0
@@ -393,7 +387,6 @@ docking_server:
       external_detection_rotation_pitch: 1.57
       external_detection_rotation_yaw: 0.0
       filter_coef: 0.1
-      dock_direction: "forward"
 
     load_dock:
       plugin: 'opennav_docking::SimpleNonChargingDock'
@@ -401,9 +394,7 @@ docking_server:
       staging_x_offset: -0.7
       staging_yaw_offset: 0.0
       use_external_detection_pose: true
-      use_battery_status: false
       use_stall_detection: false
-      rotate_to_dock: false
       external_detection_timeout: 1.0
       external_detection_translation_x: -0.18
       external_detection_translation_y: 0.0
@@ -411,7 +402,6 @@ docking_server:
       external_detection_rotation_pitch: 1.57
       external_detection_rotation_yaw: 0.0
       filter_coef: 0.1
-      dock_direction: "forward"
 
     controller:
       k_phi: 3.0
@@ -420,13 +410,10 @@ docking_server:
       v_linear_max: 0.15
       v_angular_max: 0.75
       slowdown_radius: 0.25
-      deceleration_max: 2.5
-      rotate_to_heading_angular_vel: 1.0
-      rotate_to_heading_max_angular_accel: 3.2
       use_collision_detection: true
       costmap_topic: "/local_costmap/costmap_raw"
       footprint_topic: "/local_costmap/published_footprint"
       transform_tolerance: 0.1
       projection_time: 1.0
-      simulation_step: 0.1
+      simulation_time_step: 0.1
       dock_collision_threshold: 0.3
